@@ -1,5 +1,6 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <SDL3_image/SDL_image.h>
 
 #include "Player.h"
 
@@ -36,6 +37,17 @@ int main(int, char**)
     Uint64 previousTicks = SDL_GetTicksNS();
     bool running = true;
 	bool jumpPressed = false;
+
+	SDL_Texture* slimeTexture = IMG_LoadTexture(renderer, "assets/sprites/Idle.png");
+
+	if (slimeTexture == nullptr)
+	{
+		SDL_Log("Failed to load texture: %s", SDL_GetError());
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroyWindow(window);
+		SDL_Quit();
+		return 1;
+	}
 
     while (running)
     {
@@ -89,13 +101,33 @@ int main(int, char**)
         SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
         SDL_RenderFillRect(renderer, &ground);
 
-        SDL_SetRenderDrawColor(renderer, 90, 220, 130, 255);
-        SDL_RenderFillRect(renderer, &player.bounds);
+        // Passe à l’image suivante toutes les 120 millisecondes.
+        constexpr int frameCount = 8;
+        constexpr int cellWidth = 128;
+        const int frameIndex = static_cast<int>((SDL_GetTicks() / 120) % frameCount);
+
+        // Découpe le slime visible à l’intérieur de la case actuelle.
+        SDL_FRect source{
+            static_cast<float>(frameIndex * cellWidth + 38),
+            96.0f,
+            48.0f,
+            32.0f
+        };
+
+        // Centre le dessin sur le joueur et aligne ses pieds sur le bas de sa hitbox.
+        SDL_FRect destination{
+            player.bounds.x + (player.bounds.w - source.w) / 2.0f,
+            player.bounds.y + player.bounds.h - source.h,
+            source.w,
+            source.h
+        };
+
+        SDL_RenderTexture(renderer, slimeTexture, &source, &destination);
 
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
     }
-
+    SDL_DestroyTexture(slimeTexture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
