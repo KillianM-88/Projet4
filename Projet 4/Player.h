@@ -1,5 +1,13 @@
 #pragma once
-class Player
+#include <SDL3/SDL.h>
+
+struct Player
 {
+	SDL_FRect bounds{};
+	float velocityY = 0.0f;
+	bool isGrounded = true;
+	
 };
 
+void movePlayer(Player& player, float direction, float deltaTime, float screenWidth);
+void updateJump(Player& player, bool jumpPressed, float deltaTime, float groundY);
