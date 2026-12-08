@@ -1,1 +1,94 @@
 #include "Renderer.h"
+
+#include <SDL3_image/SDL_image.h>
+#include <algorithm>
+
+namespace
+{
+    SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
+    {
+        SDL_Texture* texture = IMG_LoadTexture(renderer, path);
+
+        if (texture == nullptr)
+        {
+            SDL_Log("Failed to load %s: %s", path, SDL_GetError());
+            return nullptr;
+        }
+
+        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+        return texture;
+    }
+
+    void drawPlayer(SDL_Renderer* renderer, const Player& player,
+        float direction, const SlimeTextures& textures)
+    {
+        constexpr float cellSize = 128.0f;
+        const Uint64 timeMs = SDL_GetTicks();
+
+        SDL_Texture* currentTexture = textures.idle;
+        int frameIndex = static_cast<int>((timeMs / 120) % 8);
+        float feetY = cellSize;
+
+        if (!player.isGrounded)
+        {
+            currentTexture = textures.jump;
+
+            // Cette vitesse correspond à l'impulsion de saut dans Player.cpp.
+            constexpr float jumpSpeed = 500.0f;
+            const float progress = std::clamp(
+                (player.velocityY + jumpSpeed) / (2.0f * jumpSpeed),
+                0.0f, 1.0f
+            );
+
+            frameIndex = static_cast<int>(progress * 12.0f + 0.5f);
+
+            // Position des pieds du slime dans les 13 images du saut.
+            constexpr float jumpFeetY[13] = {
+                128, 128, 128, 128, 122, 116, 110,
+                106, 111, 126, 128, 128, 128
+            };
+
+            feetY = jumpFeetY[frameIndex];
+        }
+        else if (direction != 0.0f)
+        {
+            currentTexture = textures.walk;
+            frameIndex = static_cast<int>((timeMs / 100) % 8);
+        }
+
+        SDL_FRect source{
+            frameIndex * cellSize, 0.0f, cellSize, cellSize
+        };
+
+        SDL_FRect destination{
+            player.bounds.x + (player.bounds.w - cellSize) / 2.0f,
+            player.bounds.y + player.bounds.h - feetY,
+            cellSize,
+            cellSize
+        };
+
+        SDL_RenderTexture(renderer, currentTexture, &source, &destination);
+    }
+}
+
+bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
+{
+    textures.idle = loadTexture(renderer, "assets/sprites/Idle.png");
+    textures.walk = loadTexture(renderer, "assets/sprites/walk.png");
+    textures.jump = loadTexture(renderer, "assets/sprites/Jump.png");
+
+    return textures.idle && textures.walk && textures.jump;
+}
+
+void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,
+    const Player& player, float direction, const SlimeTextures& textures)
+{
+    SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
+    SDL_RenderClear(renderer);
+
+    SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
+    SDL_RenderFillRect(renderer, &ground);
+
+    drawPlayer(renderer, player, direction, textures);
+    SDL_RenderPresent(renderer);
+}

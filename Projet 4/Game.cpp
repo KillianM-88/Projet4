@@ -1,1 +1,122 @@
 #include "Game.h"
+#include "Player.h"
+#include "Renderer.h"
+
+
+
+namespace
+{
+    constexpr int width = 800;
+    constexpr int height = 600;
+
+    bool readInput(float& direction, bool& jumpPressed)
+    {
+        SDL_Event event;
+
+        while (SDL_PollEvent(&event))
+        {
+            if (event.type == SDL_EVENT_QUIT)
+            {
+                return false;
+            }
+
+            if (event.type == SDL_EVENT_KEY_DOWN &&
+                event.key.scancode == SDL_SCANCODE_SPACE &&
+                !event.key.repeat)
+            {
+                jumpPressed = true;
+            }
+        }
+
+        const bool* keyboard = SDL_GetKeyboardState(nullptr);
+
+        // Sur un clavier AZERTY, ces positions correspondent à Q, D et Z.
+        if (keyboard[SDL_SCANCODE_A])
+        {
+            direction -= 1.0f;
+        }
+
+        if (keyboard[SDL_SCANCODE_D])
+        {
+            direction += 1.0f;
+        }
+
+        if (keyboard[SDL_SCANCODE_W])
+        {
+            jumpPressed = true;
+        }
+
+        return true;
+    }
+
+    void play(SDL_Renderer* renderer, const SlimeTextures& textures)
+    {
+        constexpr float groundHeight = 50.0f;
+        SDL_FRect ground{
+            0.0f, height - groundHeight, static_cast<float>(width), groundHeight
+        };
+
+        Player player{};
+        player.bounds = { 100.0f, ground.y - 32.0f, 40.0f, 32.0f };
+        player.isGrounded = true;
+
+        Uint64 previousTicks = SDL_GetTicksNS();
+
+        while (true)
+        {
+            float direction = 0.0f;
+            bool jumpPressed = false;
+
+            if (!readInput(direction, jumpPressed))
+            {
+                break;
+            }
+
+            const Uint64 currentTicks = SDL_GetTicksNS();
+            const float deltaTime =
+                static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
+            previousTicks = currentTicks;
+
+            movePlayer(player, direction, deltaTime, static_cast<float>(width));
+            updateJump(player, jumpPressed, deltaTime, ground.y);
+
+            drawScene(renderer, ground, player, direction, textures);
+            SDL_Delay(16);
+        }
+    }
+}
+
+int Game::run()
+{
+    if (!SDL_Init(SDL_INIT_VIDEO))
+    {
+        SDL_Log("SDL initialization failed: %s", SDL_GetError());
+        return 1;
+    }
+
+    SDL_Window* window = nullptr;
+    SDL_Renderer* renderer = nullptr;
+
+    if (!SDL_CreateWindowAndRenderer("Shoot em up", width, height, 0,
+        &window, &renderer))
+    {
+        SDL_Log("Window creation failed: %s", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    SlimeTextures textures;
+    const bool loaded = loadSlimeTextures(renderer, textures);
+
+    if (loaded)
+    {
+        play(renderer, textures);
+    }
+
+    // SDL libère aussi les textures associées au renderer.
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+
+    return loaded ? 0 : 1;
+}
