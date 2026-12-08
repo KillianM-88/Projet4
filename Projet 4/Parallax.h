@@ -22,5 +22,3 @@ bool loadLayers(SDL_Renderer* renderer, std::array<Layer, 5>& layers);
 
 bool drawLayers(SDL_Renderer* renderer, const std::array<Layer, 5>& layers, double cameraX);
 
-bool drawCalques(SDL_Renderer* rendu, const std::array<Calque, 5>& plans, double cameraX);
-

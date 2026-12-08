@@ -94,7 +94,7 @@ void drawScene(
     const std::vector<Projectile>& projectiles,
     float direction,
     const SlimeTextures& textures,
-    const std::array<Calque, 5>& plans,
+    const std::array<Layer, 5>& layers,
     double cameraX)
 
 {

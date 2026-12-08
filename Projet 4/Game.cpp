@@ -72,6 +72,8 @@ namespace
         player.bounds = { 100.0f, ground.y - 32.0f, 40.0f, 32.0f };
         player.isGrounded = true;
 
+        Enemy enemy{};
+        enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
         std::array<Layer, 5> layers{ {
@@ -81,27 +83,11 @@ namespace
         } };
         // Chargées une seule fois ici, pas à chaque image
         if (!loadLayers(renderer, layers))
-
-        Enemy enemy{};
-        enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
-
-        // Chaque couche possède sa propre vitesse de défilement.
-        std::array<Calque, 5> plans{ {
-            {"background1.png", 0.10},
-            {"background2.png", 0.30},
-            {"background3.png", 0.60},
-            {"background4.png", 1.00},
-            {"background5.png", 1.50}
-        } };
-
-        if (!loadCalques(renderer, plans))
-
         {
             return;
         }
 
         double cameraX = 0.0;
-
         Uint64 previousTicks = SDL_GetTicksNS();
 
 		std::vector<Projectile> projectiles;
@@ -130,12 +116,7 @@ namespace
             updateJump(player, jumpPressed, deltaTime, ground.y);
 			updateEnemy(enemy, deltaTime);
 
-
-            // La caméra bouge avec A/D, 200 = vitesse (à changer si tu veux)
-            cameraX += direction * 200.0 * deltaTime;
-            
-            drawScene(renderer, ground, player, direction, textures, layers, cameraX);
-
+           
             if (shootPressed)
             {
                 constexpr float shotSize = 8.0f;
@@ -158,7 +139,8 @@ namespace
 
             cameraX += direction * 200.0 * deltaTime;
             drawScene(renderer, ground, player, enemy, projectiles,
-                direction, textures, plans, cameraX);
+                direction, textures, layers, cameraX);
+      
 
             SDL_Delay(16);
         }
@@ -192,8 +174,6 @@ int Game::run()
         play(renderer, textures);
     }
 
-    // SDL libère aussi les textures associées au renderer.
-    const int result = moveLayer(renderer);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
