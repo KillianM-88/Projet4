@@ -114,7 +114,7 @@ void drawScene(
 	if (enemy.isAlive)
 	{
 		SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
-		SDL_RenderFillRect(renderer, &enemy.bounds);
+		SDL_RenderFillRect(renderer, &enemyScreen);
 	}
    
 
