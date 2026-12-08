@@ -1,5 +1,11 @@
 #include "Parallax.h"
 
+namespace
+{
+    constexpr int width = 800;
+    constexpr int height = 600;
+}
+
 bool drawCalque(SDL_Renderer* rendu, const Calque& plan, double cameraX) {
     double offset = std::fmod(cameraX * plan.factor, width);
     if (offset < 0) offset += width;
@@ -11,7 +17,7 @@ bool drawCalque(SDL_Renderer* rendu, const Calque& plan, double cameraX) {
 
 int moveCalque(SDL_Renderer* rendu) {
     std::array<Calque, 5> plans{ {
-        {"background.png", 0.10}, {"background2.png", 0.30},
+        {"background1.png", 0.10}, {"background2.png", 0.30},
         {"background3.png", 0.60}, {"background4.png", 1.00},
         {"background5.png", 1.50}
     } };

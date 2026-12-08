@@ -3,22 +3,24 @@
 #include <SDL3_image/SDL_image.h>
 #include <algorithm>
 
-namespace
+
+SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
 {
-    SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
+    SDL_Texture* texture = IMG_LoadTexture(renderer, path);
+
+    if (texture == nullptr)
     {
-        SDL_Texture* texture = IMG_LoadTexture(renderer, path);
-
-        if (texture == nullptr)
-        {
-            SDL_Log("Failed to load %s: %s", path, SDL_GetError());
-            return nullptr;
-        }
-
-        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
-        return texture;
+        SDL_Log("Failed to load %s: %s", path, SDL_GetError());
+        return nullptr;
     }
 
+    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+    return texture;
+}
+
+namespace
+{
+   
     void drawPlayer(SDL_Renderer* renderer, const Player& player,
         float direction, const SlimeTextures& textures)
     {

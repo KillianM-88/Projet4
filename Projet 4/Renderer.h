@@ -12,7 +12,7 @@ struct SlimeTextures
 
 
 
-
+SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path);
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 
 void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,

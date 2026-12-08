@@ -3,8 +3,7 @@
 #include <array>
 #include <cmath>
 #include <string>
-#include "Game.cpp"
-#include "Renderer.cpp"
+#include "Renderer.h"
 
 struct Calque {
     const char* file;

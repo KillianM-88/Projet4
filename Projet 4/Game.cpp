@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "Player.h"
 #include "Renderer.h"
+#include "Parallax.h"
 
 
 
@@ -114,6 +115,7 @@ int Game::run()
     }
 
     // SDL libère aussi les textures associées au renderer.
+    const int resultat = moveCalque(renderer);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
