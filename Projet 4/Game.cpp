@@ -137,7 +137,11 @@ namespace
                 updateProjectile(projectile, deltaTime);
             }
 
-            cameraX += direction * 200.0 * deltaTime;
+            // Centre la caméra sur le milieu du joueur :
+            // (player.bounds.x + player.bounds.w / 2.0f) = centre du slime dans le monde
+            // - (width / 2.0f) = recule le bord gauche de la caméra de la moitié de l'écran (400 px)
+
+            cameraX = player.bounds.x + (player.bounds.w / 2.0f) - (static_cast<float>(width) / 2.0f);
             drawScene(renderer, ground, player, enemy, projectiles,
                 direction, textures, layers, cameraX);
       

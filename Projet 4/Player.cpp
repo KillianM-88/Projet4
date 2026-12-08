@@ -9,7 +9,7 @@ void movePlayer(Player& player, float direction, float deltaTime, float screenWi
 	player.bounds.x += direction * moveSpeed * deltaTime;
 
 	const float maxX = screenWidth - player.bounds.w;
-	player.bounds.x = std::clamp(player.bounds.x, 0.0f, maxX);
+
 }
 
 void updateJump(Player& player, bool jumpPressed, float deltaTime, float groundY)
