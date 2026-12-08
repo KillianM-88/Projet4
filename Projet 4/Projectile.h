@@ -3,8 +3,9 @@
 
 struct Projectile
 {
-	SDL_FRect bounds{};
-	float velocityX = 300.0f;
+    SDL_FRect bounds{};
+    float velocityX = 0.0f;
+    float velocityY = 0.0f;
 };
 
 void updateProjectile(Projectile& projectile, float deltaTime);

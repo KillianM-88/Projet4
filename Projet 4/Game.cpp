@@ -113,6 +113,11 @@ namespace
                 static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
             previousTicks = currentTicks;
 
+			if (direction != 0.0f)
+			{
+				player.facingX = direction;
+			}
+
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
             updateJump(player, jumpPressed, deltaTime, ground.y);
 			updateEnemy(enemy, deltaTime);
@@ -120,16 +125,43 @@ namespace
             if (shootPressed)
             {
                 constexpr float shotSize = 8.0f;
+				constexpr float shotSpeed = 320.0f;
 
-                Projectile projectile{};
-                projectile.bounds = {
-                    player.bounds.x + player.bounds.w,
-                    player.bounds.y + (player.bounds.h - shotSize) / 2.0f,
-                    shotSize,
-                    shotSize
-                };
+				const bool* keyboard = SDL_GetKeyboardState(nullptr);
+				float aimY = 0.0f;
 
-                projectiles.push_back(projectile);
+				if (keyboard[SDL_SCANCODE_UP])
+				{
+					aimY = -1.0f;
+				}
+				else if (keyboard[SDL_SCANCODE_DOWN])
+				{
+					aimY = 1.0f;
+               
+                }
+
+               // Le tir part du bord du slime la ou il regarde
+				float startX = player.bounds.x + player.bounds.w;
+				if (player.facingX < 0.0f)
+				{
+					startX = player.bounds.x - shotSize;
+				}
+
+                const float startY = player.bounds.y + (player.bounds.h - shotSize) / 2.0f;
+
+				// en diagonale on garde la meme vitesse que a l'horizonale
+
+				float axisSpeed = shotSpeed;
+				if (aimY != 0.0f)
+				{
+					axisSpeed *= 0.70710678f; // 1/ racine(2)
+				}
+
+				Projectile projectile{};
+				projectile.bounds = { startX, startY, shotSize, shotSize };
+				projectile.velocityX = player.facingX * axisSpeed;
+				projectile.velocityY = aimY * axisSpeed;
+				projectiles.push_back(projectile);
             }
 
             for (Projectile& projectile : projectiles)
@@ -156,7 +188,7 @@ int Game::run()
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
 
-    if (!SDL_CreateWindowAndRenderer("Shoot em up", width, height, 0,
+    if (!SDL_CreateWindowAndRenderer("Super Slime Bros", width, height, 0,
         &window, &renderer))
     {
         SDL_Log("Window creation failed: %s", SDL_GetError());

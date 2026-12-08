@@ -3,4 +3,5 @@
 void updateProjectile(Projectile& projectile, float deltaTime)
 {
 	projectile.bounds.x += projectile.velocityX * deltaTime;
+	projectile.bounds.y += projectile.velocityY * deltaTime;
 }

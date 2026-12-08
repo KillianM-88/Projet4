@@ -6,7 +6,7 @@ struct Player
 	SDL_FRect bounds{};
 	float velocityY = 0.0f;
 	bool isGrounded = true;
-	
+	float facingX = 1.0f; // 1.0f pour la droite, -1.0f pour la gauche
 };
 
 void movePlayer(Player& player, float direction, float deltaTime, float screenWidth);
