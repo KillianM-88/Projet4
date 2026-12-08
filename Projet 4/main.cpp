@@ -133,7 +133,7 @@ int main(int, char**)
                 running = false;
             }
             else if (event.type == SDL_EVENT_KEY_DOWN &&
-                event.key.scancode == SDL_SCANCODE_SPACE &&
+                event.key.scancode == SDL_SCANCODE_SPACE  &&
                 !event.key.repeat)
             {
                 jumpPressed = true;
@@ -163,6 +163,10 @@ int main(int, char**)
         {
             direction += 1.0f;
         }
+		if (keyboard[SDL_SCANCODE_W])
+		{
+			jumpPressed = true;
+		}
 
         movePlayer(player, direction, deltaTime, static_cast<float>(width));
         updateJump(player, jumpPressed, deltaTime, ground.y);
