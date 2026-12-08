@@ -1,1 +1,6 @@
 #include "Projectile.h"
+
+void updateProjectile(Projectile& projectile, float deltaTime)
+{
+	projectile.bounds.x += projectile.velocityX * deltaTime;
+}
