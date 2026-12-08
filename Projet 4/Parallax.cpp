@@ -88,3 +88,4 @@ bool drawLayers(SDL_Renderer* renderer, const std::array<Layer, 5>& layers, doub
     }
     return true;
 }
+

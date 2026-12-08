@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "Enemy.h"
 
 #include <SDL3_image/SDL_image.h>
 #include <algorithm>
@@ -83,9 +84,19 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
     return textures.idle && textures.walk && textures.jump;
 }
 
-void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,
-    const Player& player, float direction, const SlimeTextures& textures,
-    const std::array<Layer, 5>& layers, double cameraX)
+
+
+void drawScene(
+    SDL_Renderer* renderer,
+    const SDL_FRect& ground,
+    const Player& player,
+    const Enemy& enemy,
+    const std::vector<Projectile>& projectiles,
+    float direction,
+    const SlimeTextures& textures,
+    const std::array<Calque, 5>& plans,
+    double cameraX)
+
 {
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
     SDL_RenderClear(renderer);
@@ -96,6 +107,15 @@ void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,
 
     SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
     SDL_RenderFillRect(renderer, &ground);
+
+    SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
+    SDL_RenderFillRect(renderer, &enemy.bounds);
+    SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);
+
+    for (const Projectile& projectile : projectiles)
+    {
+        SDL_RenderFillRect(renderer, &projectile.bounds);
+    }
 
     drawPlayer(renderer, player, direction, textures);
     SDL_RenderPresent(renderer);

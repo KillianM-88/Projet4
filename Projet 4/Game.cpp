@@ -1,8 +1,11 @@
 #include "Game.h"
 #include "Player.h"
 #include "Renderer.h"
+#include "Enemy.h"
+#include "Projectile.h"
 #include "Parallax.h"
 
+#include <vector>
 
 
 namespace
@@ -10,7 +13,7 @@ namespace
     constexpr int width = 800;
     constexpr int height = 600;
 
-    bool readInput(float& direction, bool& jumpPressed)
+    bool readInput(float& direction, bool& jumpPressed, bool& shootPressed)
     {
         SDL_Event event;
 
@@ -27,6 +30,13 @@ namespace
             {
                 jumpPressed = true;
             }
+
+			if (event.type == SDL_EVENT_KEY_DOWN &&
+				event.key.scancode == SDL_SCANCODE_F&&
+                !event.key.repeat)
+			{
+				shootPressed = true;
+			}
         }
 
         const bool* keyboard = SDL_GetKeyboardState(nullptr);
@@ -57,9 +67,11 @@ namespace
             0.0f, height - groundHeight, static_cast<float>(width), groundHeight
         };
 
+
         Player player{};
         player.bounds = { 100.0f, ground.y - 32.0f, 40.0f, 32.0f };
         player.isGrounded = true;
+
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
         std::array<Layer, 5> layers{ {
@@ -69,20 +81,39 @@ namespace
         } };
         // Chargées une seule fois ici, pas à chaque image
         if (!loadLayers(renderer, layers))
+
+        Enemy enemy{};
+        enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
+
+        // Chaque couche possède sa propre vitesse de défilement.
+        std::array<Calque, 5> plans{ {
+            {"background1.png", 0.10},
+            {"background2.png", 0.30},
+            {"background3.png", 0.60},
+            {"background4.png", 1.00},
+            {"background5.png", 1.50}
+        } };
+
+        if (!loadCalques(renderer, plans))
+
         {
-            return; // une image manque : on quitte
+            return;
         }
-        double cameraX = 0.0; // position de la caméra
+
+        double cameraX = 0.0;
 
         Uint64 previousTicks = SDL_GetTicksNS();
+
+		std::vector<Projectile> projectiles;
 
         while (true)
         {
 
             float direction = 0.0f;
             bool jumpPressed = false;
+            bool shootPressed = false;
 
-            if (!readInput(direction, jumpPressed))
+            if (!readInput(direction, jumpPressed, shootPressed))
             {
                 break;
             }
@@ -97,11 +128,38 @@ namespace
 
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
             updateJump(player, jumpPressed, deltaTime, ground.y);
+			updateEnemy(enemy, deltaTime);
+
 
             // La caméra bouge avec A/D, 200 = vitesse (à changer si tu veux)
             cameraX += direction * 200.0 * deltaTime;
             
             drawScene(renderer, ground, player, direction, textures, layers, cameraX);
+
+            if (shootPressed)
+            {
+                constexpr float shotSize = 8.0f;
+
+                Projectile projectile{};
+                projectile.bounds = {
+                    player.bounds.x + player.bounds.w,
+                    player.bounds.y + (player.bounds.h - shotSize) / 2.0f,
+                    shotSize,
+                    shotSize
+                };
+
+                projectiles.push_back(projectile);
+            }
+
+            for (Projectile& projectile : projectiles)
+            {
+                updateProjectile(projectile, deltaTime);
+            }
+
+            cameraX += direction * 200.0 * deltaTime;
+            drawScene(renderer, ground, player, enemy, projectiles,
+                direction, textures, plans, cameraX);
+
             SDL_Delay(16);
         }
     }
