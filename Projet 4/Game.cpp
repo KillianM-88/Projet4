@@ -118,7 +118,11 @@ namespace
 
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
             updateJump(player, jumpPressed, deltaTime, ground.y);
-			updateEnemy(enemy, deltaTime);
+
+			if (enemy.isAlive)
+			{
+				updateEnemy(enemy, deltaTime);
+			}			
 
            
             if (shootPressed)
@@ -163,9 +167,20 @@ namespace
 				projectiles.push_back(projectile);
             }
 
-            for (Projectile& projectile : projectiles)
+            for (auto it = projectiles.begin(); it != projectiles.end(); )
             {
-                updateProjectile(projectile, deltaTime);
+                updateProjectile(*it, deltaTime);
+
+				if (enemy.isAlive && SDL_HasRectIntersectionFloat(&it->bounds, &enemy.bounds))
+				{
+                    --enemy.health;
+					enemy.isAlive = enemy.health > 0;
+					it = projectiles.erase(it);
+				}
+                else
+                {
+					++it;
+                }
             }
 
             // Centre la caméra sur le milieu du joueur :

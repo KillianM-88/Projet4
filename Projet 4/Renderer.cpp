@@ -110,8 +110,13 @@ void drawScene(
 
     SDL_FRect enemyScreen = enemy.bounds;
     enemyScreen.x -= static_cast<float>(cameraX);
-    SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
-    SDL_RenderFillRect(renderer, &enemyScreen);
+
+	if (enemy.isAlive)
+	{
+		SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
+		SDL_RenderFillRect(renderer, &enemy.bounds);
+	}
+   
 
     SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);
     for (const Projectile& projectile : projectiles)
