@@ -113,9 +113,6 @@ namespace
                 static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
             previousTicks = currentTicks;
 
-            // La caméra bouge avec A/D, 200 = vitesse (à changer si tu veux)
-            cameraX += direction * 200.0 * deltaTime;
-
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
             updateJump(player, jumpPressed, deltaTime, ground.y);
 			updateEnemy(enemy, deltaTime);
