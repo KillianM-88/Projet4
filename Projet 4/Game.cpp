@@ -62,13 +62,13 @@ namespace
         player.isGrounded = true;
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
-        std::array<Calque, 5> plans{ {
+        std::array<Layer, 5> layers{ {
             {"background1.png", 0.10}, {"background2.png", 0.30},
             {"background3.png", 0.60}, {"background4.png", 1.00},
             {"background5.png", 1.50}
         } };
         // Chargées une seule fois ici, pas à chaque image
-        if (!loadCalques(renderer, plans))
+        if (!loadLayers(renderer, layers))
         {
             return; // une image manque : on quitte
         }
@@ -78,7 +78,7 @@ namespace
 
         while (true)
         {
-       
+
             float direction = 0.0f;
             bool jumpPressed = false;
 
@@ -93,13 +93,15 @@ namespace
                 static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
             previousTicks = currentTicks;
 
-            // La caméra bouge avec A/D, 200 = vitesse (à changer si tu veux)
-            cameraX += direction * 200.0 * deltaTime;
+
 
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
             updateJump(player, jumpPressed, deltaTime, ground.y);
 
-            drawScene(renderer, ground, player, direction, textures, plans, cameraX);
+            // La caméra bouge avec A/D, 200 = vitesse (à changer si tu veux)
+            cameraX += direction * 200.0 * deltaTime;
+            
+            drawScene(renderer, ground, player, direction, textures, layers, cameraX);
             SDL_Delay(16);
         }
     }
@@ -133,7 +135,7 @@ int Game::run()
     }
 
     // SDL libère aussi les textures associées au renderer.
-    const int resultat = moveCalque(renderer);
+    const int result = moveLayer(renderer);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

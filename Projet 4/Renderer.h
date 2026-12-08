@@ -2,7 +2,7 @@
 
 #include <SDL3/SDL.h>
 #include "Player.h"
-#include "Parallax.h" // pour connaître le type Calque
+#include "Parallax.h" // pour connaître le type Layer
 
 struct SlimeTextures
 {
@@ -18,7 +18,7 @@ SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path);
 
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 
-// plans et cameraX ajoutés : le parallax est dessiné dans drawScene
+// layers et cameraX ajoutés : le parallax est dessiné dans drawScene
 void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,
     const Player& player, float direction, const SlimeTextures& textures,
-    const std::array<Calque, 5>& plans, double cameraX);
+    const std::array<Layer, 5>& layers, double cameraX);
