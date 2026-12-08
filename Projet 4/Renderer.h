@@ -10,7 +10,11 @@ struct SlimeTextures
     SDL_Texture* jump = nullptr;
 };
 
+
+
+
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 
 void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,
     const Player& player, float direction, const SlimeTextures& textures);
+
