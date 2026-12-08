@@ -1,5 +1,8 @@
 #include "Parallax.h"
+#include "Renderer.h" // nécessaire pour loadTexture (déclarée dans Renderer.h)
 
+// width et height sont aussi dans Game.cpp, mais cachés dans son namespace :
+// on les redéfinit ici avec les mêmes valeurs que la fenêtre
 namespace
 {
     constexpr int width = 800;
@@ -64,4 +67,24 @@ int moveCalque(SDL_Renderer* rendu) {
     }
     SDL_Log("Dessin : %s", SDL_GetError());
     return 1;
+}
+
+// Charge les textures des 5 couches (une seule fois, avant la boucle du jeu)
+bool loadCalques(SDL_Renderer* rendu, std::array<Calque, 5>& plans) {
+    const char* base = SDL_GetBasePath(); // dossier de l'exe
+    if (!base) return false;
+    for (auto& plan : plans) {
+        const std::string chemin = std::string(base) + "assets/parallax/" + plan.file;
+        plan.texture = loadTexture(rendu, chemin.c_str());
+        if (!plan.texture) return false; // image introuvable : on arrête
+    }
+    return true;
+}
+
+// Dessine les 5 couches dans l'ordre (la 1re au fond, la 5e devant)
+bool drawCalques(SDL_Renderer* rendu, const std::array<Calque, 5>& plans, double cameraX) {
+    for (const auto& plan : plans) {
+        if (!drawCalque(rendu, plan, cameraX)) return false;
+    }
+    return true;
 }

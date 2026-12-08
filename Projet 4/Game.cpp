@@ -61,10 +61,24 @@ namespace
         player.bounds = { 100.0f, ground.y - 32.0f, 40.0f, 32.0f };
         player.isGrounded = true;
 
+        // Les 5 couches du parallax, avec leur vitesse de défilement
+        std::array<Calque, 5> plans{ {
+            {"background1.png", 0.10}, {"background2.png", 0.30},
+            {"background3.png", 0.60}, {"background4.png", 1.00},
+            {"background5.png", 1.50}
+        } };
+        // Chargées une seule fois ici, pas à chaque image
+        if (!loadCalques(renderer, plans))
+        {
+            return; // une image manque : on quitte
+        }
+        double cameraX = 0.0; // position de la caméra
+
         Uint64 previousTicks = SDL_GetTicksNS();
 
         while (true)
         {
+       
             float direction = 0.0f;
             bool jumpPressed = false;
 
@@ -74,14 +88,18 @@ namespace
             }
 
             const Uint64 currentTicks = SDL_GetTicksNS();
+
             const float deltaTime =
                 static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
             previousTicks = currentTicks;
 
+            // La caméra bouge avec A/D, 200 = vitesse (à changer si tu veux)
+            cameraX += direction * 200.0 * deltaTime;
+
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
             updateJump(player, jumpPressed, deltaTime, ground.y);
 
-            drawScene(renderer, ground, player, direction, textures);
+            drawScene(renderer, ground, player, direction, textures, plans, cameraX);
             SDL_Delay(16);
         }
     }

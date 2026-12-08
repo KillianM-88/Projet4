@@ -4,6 +4,7 @@
 #include <algorithm>
 
 
+// Hors du namespace : Parallax.cpp doit pouvoir l'utiliser
 SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
 {
     SDL_Texture* texture = IMG_LoadTexture(renderer, path);
@@ -83,10 +84,15 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
 }
 
 void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,
-    const Player& player, float direction, const SlimeTextures& textures)
+    const Player& player, float direction, const SlimeTextures& textures,
+    const std::array<Calque, 5>& plans, double cameraX)
 {
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
     SDL_RenderClear(renderer);
+
+    // Le parallax se dessine après le clear mais AVANT le sol et le joueur,
+    // sinon il les recouvrirait (SDL dessine dans l'ordre des appels)
+	drawCalques(renderer, plans, cameraX);
 
     SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
     SDL_RenderFillRect(renderer, &ground);
