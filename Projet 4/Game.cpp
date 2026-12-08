@@ -183,6 +183,27 @@ namespace
                 }
             }
 
+            if (player.invincibilityTimer > 0.0f)
+            {
+                player.invincibilityTimer -= deltaTime;
+            }
+            
+            if (enemy.isAlive && player.invincibilityTimer <= 0.0f && 
+                SDL_HasRectIntersectionFloat(&player.bounds, &enemy.bounds))
+            {
+                
+                --player.health;
+                player.invincibilityTimer = 1.0f; // 1 seconde d'invincibilité après avoir été touché
+
+				SDL_Log("Player health : %d", player.health);
+
+            };
+			if (player.health == 0)
+			{
+				// Le joueur est mort, on peut quitter la boucle de jeu
+				break;
+			}
+
             // Centre la caméra sur le milieu du joueur :
             // (player.bounds.x + player.bounds.w / 2.0f) = centre du slime dans le monde
             // - (width / 2.0f) = recule le bord gauche de la caméra de la moitié de l'écran (400 px)
