@@ -28,6 +28,12 @@ namespace
     {
         constexpr float cellSize = 128.0f;
         const Uint64 timeMs = SDL_GetTicks();
+        const Uint64 phase = (timeMs / 100);
+
+        if (player.invincibilityTimer > 0.0f && phase % 2 == 0)
+        {
+            return;
+        }
 
         SDL_Texture* currentTexture = textures.idle;
         int frameIndex = static_cast<int>((timeMs / 120) % 8);
@@ -59,6 +65,7 @@ namespace
             currentTexture = textures.walk;
             frameIndex = static_cast<int>((timeMs / 100) % 8);
         }
+
 
         SDL_FRect source{
             frameIndex * cellSize, 0.0f, cellSize, cellSize

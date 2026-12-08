@@ -165,11 +165,18 @@ namespace
 				projectile.velocityX = player.facingX * axisSpeed;
 				projectile.velocityY = aimY * axisSpeed;
 				projectiles.push_back(projectile);
+				projectile.velocityY = -projectile.velocityY; // Inverser la direction verticale pour correspondre à l'orientation de l'écran
             }
 
             for (auto it = projectiles.begin(); it != projectiles.end(); )
             {
                 updateProjectile(*it, deltaTime);
+
+               if (it->velocityY > 0.0f && it->bounds.y + it->bounds.h >= ground.y)
+				{
+				   it->bounds.y = ground.y - it->bounds.h;
+				   it->velocityY = -it->velocityY; // Inverser la direction verticale pour rebondir
+				}
 
 				if (enemy.isAlive && SDL_HasRectIntersectionFloat(&it->bounds, &enemy.bounds))
 				{
