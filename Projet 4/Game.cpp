@@ -3,6 +3,8 @@
 #include "Renderer.h"
 #include "Enemy.h"
 #include "Projectile.h"
+#include "Parallax.h"
+
 #include <vector>
 
 
@@ -70,8 +72,24 @@ namespace
         player.bounds = { 100.0f, ground.y - 32.0f, 40.0f, 32.0f };
         player.isGrounded = true;
 
-		Enemy enemy{};
-		enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
+        Enemy enemy{};
+        enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
+
+        // Chaque couche possède sa propre vitesse de défilement.
+        std::array<Calque, 5> plans{ {
+            {"background1.png", 0.10},
+            {"background2.png", 0.30},
+            {"background3.png", 0.60},
+            {"background4.png", 1.00},
+            {"background5.png", 1.50}
+        } };
+
+        if (!loadCalques(renderer, plans))
+        {
+            return;
+        }
+
+        double cameraX = 0.0;
 
         Uint64 previousTicks = SDL_GetTicksNS();
 
@@ -79,6 +97,7 @@ namespace
 
         while (true)
         {
+       
             float direction = 0.0f;
             bool jumpPressed = false;
             bool shootPressed = false;
@@ -89,34 +108,41 @@ namespace
             }
 
             const Uint64 currentTicks = SDL_GetTicksNS();
+
             const float deltaTime =
                 static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
             previousTicks = currentTicks;
+
+            // La caméra bouge avec A/D, 200 = vitesse (à changer si tu veux)
+            cameraX += direction * 200.0 * deltaTime;
 
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
             updateJump(player, jumpPressed, deltaTime, ground.y);
 			updateEnemy(enemy, deltaTime);
 
-			if (shootPressed)
-			{
-				constexpr float shotSize = 8.0f;
+            if (shootPressed)
+            {
+                constexpr float shotSize = 8.0f;
 
-				Projectile projectile{};
+                Projectile projectile{};
                 projectile.bounds = {
                     player.bounds.x + player.bounds.w,
                     player.bounds.y + (player.bounds.h - shotSize) / 2.0f,
                     shotSize,
                     shotSize
-				};
-				projectiles.push_back(projectile);
-				
-			}
-			for (Projectile& projectile : projectiles)
-			{
-				updateProjectile(projectile, deltaTime);
-			}
+                };
 
-            drawScene(renderer, ground, player, enemy, projectiles, direction, textures);
+                projectiles.push_back(projectile);
+            }
+
+            for (Projectile& projectile : projectiles)
+            {
+                updateProjectile(projectile, deltaTime);
+            }
+
+            cameraX += direction * 200.0 * deltaTime;
+            drawScene(renderer, ground, player, enemy, projectiles,
+                direction, textures, plans, cameraX);
             SDL_Delay(16);
         }
     }
@@ -150,6 +176,7 @@ int Game::run()
     }
 
     // SDL libère aussi les textures associées au renderer.
+    const int resultat = moveCalque(renderer);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

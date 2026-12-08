@@ -6,7 +6,7 @@
 #include "Player.h"
 #include "Enemy.h"
 #include "Projectile.h"
-
+#include "Parallax.h"
 
 struct SlimeTextures
 {
@@ -15,7 +15,21 @@ struct SlimeTextures
     SDL_Texture* jump = nullptr;
 };
 
+
+
+// Déclarée ici pour que Parallax.cpp puisse charger ses images
+SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path);
+
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 
-void drawScene(SDL_Renderer* renderer, const SDL_FRect& ground,
-    const Player& player, const Enemy& enemy, const std::vector<Projectile>& projectiles, float direction, const SlimeTextures& textures);
+// plans et cameraX ajoutés : le parallax est dessiné dans drawScene
+void drawScene(
+    SDL_Renderer* renderer,
+    const SDL_FRect& ground,
+    const Player& player,
+    const Enemy& enemy,
+    const std::vector<Projectile>& projectiles,
+    float direction,
+    const SlimeTextures& textures,
+    const std::array<Calque, 5>& plans,
+    double cameraX);
