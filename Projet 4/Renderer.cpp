@@ -22,9 +22,9 @@ SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
 
 namespace
 {
-   
+
     void drawPlayer(SDL_Renderer* renderer, const Player& player,
-        float direction, const SlimeTextures& textures)
+        float direction, const SlimeTextures& textures, double cameraX)
     {
         constexpr float cellSize = 128.0f;
         const Uint64 timeMs = SDL_GetTicks();
@@ -65,7 +65,7 @@ namespace
         };
 
         SDL_FRect destination{
-            player.bounds.x + (player.bounds.w - cellSize) / 2.0f,
+            player.bounds.x - static_cast<float>(cameraX) + (player.bounds.w - cellSize) / 2.0f,
             player.bounds.y + player.bounds.h - feetY,
             cellSize,
             cellSize
@@ -84,6 +84,8 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
     return textures.idle && textures.walk && textures.jump;
 }
 
+
+
 void drawScene(
     SDL_Renderer* renderer,
     const SDL_FRect& ground,
@@ -92,28 +94,33 @@ void drawScene(
     const std::vector<Projectile>& projectiles,
     float direction,
     const SlimeTextures& textures,
-    const std::array<Calque, 5>& plans,
+    const std::array<Layer, 5>& layers,
     double cameraX)
+
 {
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
     SDL_RenderClear(renderer);
-
+    
     // Le parallax se dessine après le clear mais AVANT le sol et le joueur,
     // sinon il les recouvrirait (SDL dessine dans l'ordre des appels)
-	drawCalques(renderer, plans, cameraX);
+    drawLayers(renderer, layers, cameraX);
 
     SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
     SDL_RenderFillRect(renderer, &ground);
 
+    SDL_FRect enemyScreen = enemy.bounds;
+    enemyScreen.x -= static_cast<float>(cameraX);
     SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
-    SDL_RenderFillRect(renderer, &enemy.bounds);
-    SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);
+    SDL_RenderFillRect(renderer, &enemyScreen);
 
+    SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);
     for (const Projectile& projectile : projectiles)
     {
-        SDL_RenderFillRect(renderer, &projectile.bounds);
+        SDL_FRect projScreen = projectile.bounds;
+        projScreen.x -= static_cast<float>(cameraX);
+        SDL_RenderFillRect(renderer, &projScreen);
     }
 
-    drawPlayer(renderer, player, direction, textures);
+    drawPlayer(renderer, player, direction, textures, cameraX);
     SDL_RenderPresent(renderer);
 }

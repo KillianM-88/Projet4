@@ -75,29 +75,26 @@ namespace
         Enemy enemy{};
         enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
 
-        // Chaque couche possède sa propre vitesse de défilement.
-        std::array<Calque, 5> plans{ {
-            {"background1.png", 0.10},
-            {"background2.png", 0.30},
-            {"background3.png", 0.60},
-            {"background4.png", 1.00},
+        // Les 5 couches du parallax, avec leur vitesse de défilement
+        std::array<Layer, 5> layers{ {
+            {"background1.png", 0.10}, {"background2.png", 0.30},
+            {"background3.png", 0.60}, {"background4.png", 1.00},
             {"background5.png", 1.50}
         } };
-
-        if (!loadCalques(renderer, plans))
+        // Chargées une seule fois ici, pas à chaque image
+        if (!loadLayers(renderer, layers))
         {
             return;
         }
 
         double cameraX = 0.0;
-
         Uint64 previousTicks = SDL_GetTicksNS();
 
 		std::vector<Projectile> projectiles;
 
         while (true)
         {
-       
+
             float direction = 0.0f;
             bool jumpPressed = false;
             bool shootPressed = false;
@@ -113,6 +110,7 @@ namespace
                 static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
             previousTicks = currentTicks;
 
+
 			if (direction != 0.0f)
 			{
 				player.facingX = direction;
@@ -122,6 +120,7 @@ namespace
             updateJump(player, jumpPressed, deltaTime, ground.y);
 			updateEnemy(enemy, deltaTime);
 
+           
             if (shootPressed)
             {
                 constexpr float shotSize = 8.0f;
@@ -169,9 +168,15 @@ namespace
                 updateProjectile(projectile, deltaTime);
             }
 
-            cameraX += direction * 200.0 * deltaTime;
+            // Centre la caméra sur le milieu du joueur :
+            // (player.bounds.x + player.bounds.w / 2.0f) = centre du slime dans le monde
+            // - (width / 2.0f) = recule le bord gauche de la caméra de la moitié de l'écran (400 px)
+
+            cameraX = player.bounds.x + (player.bounds.w / 2.0f) - (static_cast<float>(width) / 2.0f);
             drawScene(renderer, ground, player, enemy, projectiles,
-                direction, textures, plans, cameraX);
+                direction, textures, layers, cameraX);
+      
+
             SDL_Delay(16);
         }
     }
@@ -204,8 +209,6 @@ int Game::run()
         play(renderer, textures);
     }
 
-    // SDL libère aussi les textures associées au renderer.
-    const int resultat = moveCalque(renderer);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
