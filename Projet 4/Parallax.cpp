@@ -12,6 +12,7 @@ namespace
 bool drawLayer(SDL_Renderer* renderer, const Layer& layer, double cameraX) {
     double offset = std::fmod(cameraX * layer.factor, width);
     if (offset < 0) offset += width;
+    offset = std::floor(offset);
     SDL_FRect destination{ static_cast<float>(-offset), 0, width, height };
     if (!SDL_RenderTexture(renderer, layer.texture, nullptr, &destination)) return false;
     destination.x += width;

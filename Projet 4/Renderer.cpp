@@ -91,11 +91,15 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
     return textures.idle && textures.walk && textures.jump;
 }
 
-
+bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground)
+{
+	ground.texture = loadTexture(renderer, "assets/ground.png");
+	return ground.texture;
+}
 
 void drawScene(
     SDL_Renderer* renderer,
-    const SDL_FRect& ground,
+    const Ground& ground,
     const Player& player,
     const Enemy& enemy,
     const std::vector<Projectile>& projectiles,
@@ -112,8 +116,22 @@ void drawScene(
     // sinon il les recouvrirait (SDL dessine dans l'ordre des appels)
     drawLayers(renderer, layers, cameraX);
 
-    SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
-    SDL_RenderFillRect(renderer, &ground);
+    if (ground.texture)
+    {
+        float tileW = 0.0f, tileH = 0.0f;
+        SDL_GetTextureSize(ground.texture, &tileW, &tileH);
+
+        float offset = std::fmod(static_cast<float>(cameraX), tileW);
+        if (offset < 0.0f) offset += tileW;
+        offset = std::floor(offset);
+
+        for (float x = -offset; x < ground.bounds.w; x += tileW)
+        {
+            SDL_FRect destination{ x, ground.bounds.y, tileW, ground.bounds.h };
+            SDL_RenderTexture(renderer, ground.texture, nullptr, &destination);
+        }
+    }
+ 
 
     SDL_FRect enemyScreen = enemy.bounds;
     enemyScreen.x -= static_cast<float>(cameraX);

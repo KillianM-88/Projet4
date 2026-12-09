@@ -62,18 +62,16 @@ namespace
 
     void play(SDL_Renderer* renderer, const SlimeTextures& textures)
     {
-        constexpr float groundHeight = 50.0f;
-        SDL_FRect ground{
-            0.0f, height - groundHeight, static_cast<float>(width), groundHeight
-        };
-
-
+		Ground ground{};
+        ground.bounds = {0.0f, height - ground.height, static_cast<float>(width), ground.height};
+        loadGroundTexture(renderer, ground);
+    
         Player player{};
-        player.bounds = { 100.0f, ground.y - 32.0f, 40.0f, 32.0f };
+        player.bounds = { 100.0f, ground.bounds.y - 32.0f, 40.0f, 32.0f };
         player.isGrounded = true;
-
+        
         Enemy enemy{};
-        enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
+        enemy.bounds = { 700.0f, ground.bounds.y - 32.0f, 32.0f, 32.0f };
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
         std::array<Layer, 5> layers{ {
@@ -117,7 +115,7 @@ namespace
 			}
 
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
-            updateJump(player, jumpPressed, deltaTime, ground.y);
+            updateJump(player, jumpPressed, deltaTime, ground.bounds.y);
 
 			if (enemy.isAlive)
 			{
@@ -172,9 +170,9 @@ namespace
             {
                 updateProjectile(*it, deltaTime);
 
-               if (it->velocityY > 0.0f && it->bounds.y + it->bounds.h >= ground.y)
+               if (it->velocityY > 0.0f && it->bounds.y + it->bounds.h >= ground.bounds.y)
 				{
-				   it->bounds.y = ground.y - it->bounds.h;
+				   it->bounds.y = ground.bounds.y - it->bounds.h;
 				   it->velocityY = -it->velocityY; // Inverser la direction verticale pour rebondir
 				}
 
