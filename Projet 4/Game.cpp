@@ -74,6 +74,7 @@ namespace
 
         Enemy enemy{};
         enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
+        enemy.startY = enemy.bounds.y;
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
         std::array<Layer, 5> layers{ {
@@ -91,6 +92,7 @@ namespace
         Uint64 previousTicks = SDL_GetTicksNS();
 
 		std::vector<Projectile> projectiles;
+		std::vector<Projectile> enemyProjectiles;
 
         while (true)
         {
@@ -121,8 +123,14 @@ namespace
 
 			if (enemy.isAlive)
 			{
-				updateEnemy(enemy, deltaTime);
-			}			
+				updateEnemy(enemy, deltaTime, player.bounds, enemyProjectiles);
+			}		
+
+            for (Projectile& shot : enemyProjectiles)
+            {
+                shot.bounds.x += shot.velocityX * deltaTime;
+                shot.bounds.y += shot.velocityY * deltaTime;
+            }
 
            
             if (shootPressed)

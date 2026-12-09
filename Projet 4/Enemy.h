@@ -1,12 +1,27 @@
 #pragma once
+
 #include <SDL3/SDL.h>
+#include <vector>
+#include "Projectile.h"
+
+enum class EnemyType
+{
+    Straight,
+    Oscillating,
+    Aimed
+};
 
 struct Enemy
 {
-	SDL_FRect bounds{};
-	float velocityX = -120.0f;
-	int health = 3;
-	bool isAlive = true;
+    SDL_FRect bounds{};
+    float velocityX = -120.0f;
+    float startY = 0.0f;
+    int health = 3;
+    bool isAlive = true;
+    EnemyType type = EnemyType::Straight;
+    float shotCooldown = 1.0f;
 };
 
-void updateEnemy(Enemy& enemy, float deltaTime);
+void updateEnemy(Enemy& enemy, float deltaTime,
+    const SDL_FRect& playerBounds,
+    std::vector<Projectile>& enemyProjectiles);
