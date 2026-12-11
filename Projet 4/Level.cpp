@@ -59,3 +59,48 @@ bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
     spawns.swap(loadedSpawns);
     return true;
 }
+
+bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms)
+{
+    std::ifstream file(path);
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::vector<Platform> loadedPlatforms;
+    std::string line;
+    int lineNumber = 0;
+
+    while (std::getline(file, line))
+    {
+        ++lineNumber;
+        std::istringstream row(line.substr(0, line.find(';')));
+
+        std::string key;
+        row >> key;
+
+        if (key != "platform")
+        {
+            continue;
+        }
+
+        char equals{};
+        Platform platform{};
+        SDL_FRect& bounds = platform.bounds;
+
+        if (!(row >> equals >> platform.id >> bounds.x >> bounds.y
+            >> bounds.w >> bounds.h) ||
+            equals != '=' || bounds.w <= 0.0f || bounds.h <= 0.0f)
+        {
+            SDL_Log("Invalid platform at line %d", lineNumber);
+            return false;
+        }
+
+        loadedPlatforms.push_back(platform);
+    }
+
+    platforms.swap(loadedPlatforms);
+    return true;
+}

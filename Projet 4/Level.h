@@ -4,6 +4,12 @@
 #include <string>
 #include <vector>
 
+struct Platform
+{
+	std::string id;
+	SDL_FRect bounds{};
+};
+
 struct EnemySpawn
 {
 	EnemyType type{};
@@ -11,4 +17,7 @@ struct EnemySpawn
 	int entry = 0;
 	std::string platformId;
 };
+
+bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns);
+bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms);
 

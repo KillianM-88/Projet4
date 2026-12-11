@@ -96,8 +96,9 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
 void drawScene(
     SDL_Renderer* renderer,
     const SDL_FRect& ground,
+	const std::vector<Platform>& platforms,
     const Player& player,
-    const Enemy& enemy,
+    const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
 	const std::vector<Projectile>& enemyProjectiles,
     float direction,
@@ -116,14 +117,26 @@ void drawScene(
     SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
     SDL_RenderFillRect(renderer, &ground);
 
-    SDL_FRect enemyScreen = enemy.bounds;
-    enemyScreen.x -= static_cast<float>(cameraX);
+    SDL_SetRenderDrawColor(renderer, 145, 110, 75, 255);
 
-	if (enemy.isAlive)
-	{
-		SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
-		SDL_RenderFillRect(renderer, &enemyScreen);
-	}
+    for (const Platform& platform : platforms)
+    {
+        SDL_FRect screenBounds = platform.bounds;
+        screenBounds.x -= static_cast<float>(cameraX);
+        SDL_RenderFillRect(renderer, &screenBounds);
+    }
+
+    SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
+
+    for (const Enemy& enemy : enemies)
+    {
+        if (enemy.isAlive)
+        {
+            SDL_FRect enemyScreen = enemy.bounds;
+            enemyScreen.x -= static_cast<float>(cameraX);
+            SDL_RenderFillRect(renderer, &enemyScreen);
+        }
+    }
    
 
     SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);

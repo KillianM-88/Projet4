@@ -6,6 +6,7 @@
 #include "Parallax.h" // pour connaître le type Layer
 #include "Enemy.h"
 #include "Projectile.h"
+#include "Level.h"
 
 
 
@@ -28,8 +29,9 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 void drawScene(
     SDL_Renderer* renderer,
     const SDL_FRect& ground,
+    const std::vector<Platform>& platforms,
     const Player& player,
-    const Enemy& enemy,
+	const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
     const std::vector<Projectile>& enemyProjectiles,
     float direction,

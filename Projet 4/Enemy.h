@@ -23,6 +23,9 @@ struct Enemy
     bool isAlive = true;
     EnemyType type = EnemyType::Straight;
     float shotCooldown = 1.0f;
+	bool patrolsPlatform = false;
+	float patrolLeft = 0.0f;
+	float patrolRight = 0.0f;
 };
 
 void updateEnemy(Enemy& enemy, float deltaTime,

@@ -8,6 +8,7 @@ struct Player
 	bool isGrounded = true;
 	float facingX = 1.0f; // 1.0f pour la droite, -1.0f pour la gauche
 	int health = 3;
+	float jumpHoldTimer = 0.0f; // Compteur de temps pendant lequel le joueur maintient le bouton de saut
 	float invincibilityTimer = 0.0f; // Compteur de temps d'invincibilité après avoir été touché
 };
 
