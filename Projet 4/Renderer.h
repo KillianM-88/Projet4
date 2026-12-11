@@ -23,6 +23,14 @@ struct Ground
     float height = 48.0f;
 };
 
+struct Platform
+{
+	SDL_FRect bounds{};
+	SDL_Texture* texture = nullptr;
+	float width = 64.0f;
+	float height = 32.0f;
+};
+
 // Déclarée ici pour que Parallax.cpp puisse charger ses images
 SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path);
 

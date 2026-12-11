@@ -97,6 +97,12 @@ bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground)
 	return ground.texture;
 }
 
+bool loadPlatformTexture(SDL_Renderer* renderer, Platform& platform)
+{
+	platform.texture = loadTexture(renderer, "assets/platform.png");
+	return platform.texture;
+}
+
 void drawScene(
     SDL_Renderer* renderer,
     const Ground& ground,
