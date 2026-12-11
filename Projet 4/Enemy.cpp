@@ -1,5 +1,28 @@
 #include "Enemy.h"
 #include <cmath>
+#include <string>
+
+bool parseEnemyType(const std::string& typeName, EnemyType& type)
+{
+    if (typeName == "aimed")
+    {
+        type = EnemyType::Aimed;
+    }
+    else if (typeName == "oscillating")
+    {
+        type = EnemyType::Oscillating;
+    }
+    else if (typeName == "straight")
+    {
+        type = EnemyType::Straight;
+    }
+    else
+    {
+        return false;
+    }
+
+    return true;
+}
 
 void updateEnemy(Enemy& enemy, float deltaTime,
     const SDL_FRect& playerBounds,
@@ -38,7 +61,7 @@ void updateEnemy(Enemy& enemy, float deltaTime,
         if (distance > 0.0f)
         {
             constexpr float shotSize = 8.0f;
-            constexpr float shotSpeed = 200.0f;
+            constexpr float shotSpeed = 120.0f;
 
             Projectile shot{};
             shot.bounds = {

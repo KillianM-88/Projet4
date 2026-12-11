@@ -4,6 +4,7 @@
 #include "Enemy.h"
 #include "Projectile.h"
 #include "Parallax.h"
+#include"Level.h"
 
 #include <vector>
 
@@ -75,6 +76,13 @@ namespace
         Enemy enemy{};
         enemy.bounds = { 700.0f, ground.y - 32.0f, 32.0f, 32.0f };
         enemy.startY = enemy.bounds.y;
+		if (!parseEnemyType("aimed", enemy.type))
+        {
+			SDL_Log("Unknown enemy type");
+            return;
+        }
+
+       
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
         std::array<Layer, 5> layers{ {
@@ -93,6 +101,17 @@ namespace
 
 		std::vector<Projectile> projectiles;
 		std::vector<Projectile> enemyProjectiles;
+
+        enemy.type = EnemyType::Aimed;
+
+        std::vector<EnemySpawn> spawns;
+
+        if (!loadEnemySpawns("assets/levels/level01.txt", spawns))
+        {
+            return;
+        }
+
+        SDL_Log("Enemy spawns loaded: %d", static_cast<int>(spawns.size()));
 
         while (true)
         {
@@ -124,12 +143,33 @@ namespace
 			if (enemy.isAlive)
 			{
 				updateEnemy(enemy, deltaTime, player.bounds, enemyProjectiles);
-			}		
+			}
 
-            for (Projectile& shot : enemyProjectiles)
+            for (auto it = enemyProjectiles.begin(); it != enemyProjectiles.end(); )
             {
-                shot.bounds.x += shot.velocityX * deltaTime;
-                shot.bounds.y += shot.velocityY * deltaTime;
+                it->bounds.x += it->velocityX * deltaTime;
+                it->bounds.y += it->velocityY * deltaTime;
+
+                if (SDL_HasRectIntersectionFloat(&it->bounds, &player.bounds))
+                {
+                    SDL_Log("Enemy shot hit | HP: %d | Invincibility: %.2f",
+                        player.health, player.invincibilityTimer);
+
+                    if (player.health > 0 && player.invincibilityTimer <= 0.0f)
+                    {
+                        --player.health;
+						SDL_Log("Player health : %d", player.health);
+                        player.invincibilityTimer = 1.0f;
+                    }
+
+					
+
+                    it = enemyProjectiles.erase(it);
+                }
+                else
+                {
+                    ++it;
+                }
             }
 
            
@@ -224,7 +264,7 @@ namespace
             // - (width / 2.0f) = recule le bord gauche de la caméra de la moitié de l'écran (400 px)
 
             cameraX = player.bounds.x + (player.bounds.w / 2.0f) - (static_cast<float>(width) / 2.0f);
-            drawScene(renderer, ground, player, enemy, projectiles,
+            drawScene(renderer, ground, player, enemy, projectiles, enemyProjectiles,
                 direction, textures, layers, cameraX);
       
 

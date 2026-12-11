@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include <string>
 #include <vector>
 #include "Projectile.h"
 
@@ -10,6 +11,8 @@ enum class EnemyType
     Oscillating,
     Aimed
 };
+
+bool parseEnemyType(const std::string& typeName, EnemyType& type);
 
 struct Enemy
 {

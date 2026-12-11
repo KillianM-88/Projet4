@@ -1,0 +1,61 @@
+#include "Level.h"
+#include <fstream>
+#include <sstream>
+
+bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
+{
+    std::ifstream file(path);
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::vector<EnemySpawn> loadedSpawns;
+    std::string line;
+    int lineNumber = 0;
+
+    while (std::getline(file, line))
+    {
+        ++lineNumber;
+
+        // Le point-virgule termine la ligne dans notre format de niveau.
+        std::istringstream row(line.substr(0, line.find(';')));
+        std::string key;
+        row >> key;
+
+        if (key != "enemy.spawn")
+        {
+            continue;
+        }
+
+        char equals = '\0';
+        std::string typeName;
+        EnemySpawn spawn{};
+
+        if (!(row >> equals >> typeName >> spawn.distance >> spawn.entry
+            >> spawn.platformId) || equals != '=')
+        {
+            SDL_Log("Invalid enemy.spawn at line %d", lineNumber);
+            return false;
+        }
+
+        if (!parseEnemyType(typeName, spawn.type))
+        {
+            SDL_Log("Unknown enemy type '%s' at line %d",
+                typeName.c_str(), lineNumber);
+            return false;
+        }
+
+        if (spawn.distance < 0 || spawn.entry < 0 || spawn.entry > 7)
+        {
+            SDL_Log("Invalid spawn distance or entry at line %d", lineNumber);
+            return false;
+        }
+
+        loadedSpawns.push_back(spawn);
+    }
+
+    spawns.swap(loadedSpawns);
+    return true;
+}

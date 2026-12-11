@@ -159,6 +159,7 @@ copy/Y "C:\Dev\SDL3\lib\x64\SDL3.dll"</Command>
   <ItemGroup>
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="Game.cpp" />
+    <ClCompile Include="Level.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Parallax.cpp" />
     <ClCompile Include="Player.cpp" />
@@ -168,6 +169,7 @@ copy/Y "C:\Dev\SDL3\lib\x64\SDL3.dll"</Command>
   <ItemGroup>
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="Game.h" />
+    <ClInclude Include="Level.h" />
     <ClInclude Include="Parallax.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="Projectile.h" />

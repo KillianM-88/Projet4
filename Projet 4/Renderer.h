@@ -31,7 +31,9 @@ void drawScene(
     const Player& player,
     const Enemy& enemy,
     const std::vector<Projectile>& projectiles,
+    const std::vector<Projectile>& enemyProjectiles,
     float direction,
     const SlimeTextures& textures,
-    const std::array<Layer, 5>& plans,
-    double cameraX);
+    const std::array<Layer, 5>& layers,
+    double cameraX
+);

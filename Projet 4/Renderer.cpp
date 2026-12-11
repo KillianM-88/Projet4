@@ -99,6 +99,7 @@ void drawScene(
     const Player& player,
     const Enemy& enemy,
     const std::vector<Projectile>& projectiles,
+	const std::vector<Projectile>& enemyProjectiles,
     float direction,
     const SlimeTextures& textures,
     const std::array<Layer, 5>& layers,
@@ -131,6 +132,15 @@ void drawScene(
         SDL_FRect projScreen = projectile.bounds;
         projScreen.x -= static_cast<float>(cameraX);
         SDL_RenderFillRect(renderer, &projScreen);
+    }
+
+    SDL_SetRenderDrawColor(renderer, 255, 140, 50, 255);
+
+    for (const Projectile& shot : enemyProjectiles)
+    {
+        SDL_FRect shotScreen = shot.bounds;
+        shotScreen.x -= static_cast<float>(cameraX);
+        SDL_RenderFillRect(renderer, &shotScreen);
     }
 
     drawPlayer(renderer, player, direction, textures, cameraX);

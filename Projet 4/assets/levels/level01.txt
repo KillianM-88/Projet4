@@ -1,0 +1,58 @@
+level.title = "Level 01";
+level.scrollSpeed = 120;
+
+# Plateforme : id x y largeur hauteur
+platform = platform_01 450 450 180 20;
+platform = platform_02 850 370 180 20;
+platform = platform_03 1300 470 210 20;
+platform = platform_04 1750 390 170 20;
+platform = platform_05 2150 300 240 20;
+platform = platform_06 2650 430 230 20;
+platform = platform_07 3150 350 170 20;
+platform = platform_08 3600 460 220 20;
+platform = platform_09 4100 380 200 20;
+platform = platform_10 4550 290 220 20;
+platform = platform_11 5050 420 260 20;
+platform = platform_12 5600 340 220 20;
+platform = platform_13 6100 460 190 20;
+platform = platform_14 6600 370 240 20;
+platform = platform_15 7150 280 240 20;
+platform = platform_16 7700 430 270 20;
+platform = platform_17 8250 350 210 20;
+platform = platform_18 8750 450 240 20;
+
+# Ennemi : type distance vague plateforme
+# Les vagues sont numerotees de 0 a 7. Plusieurs ennemis peuvent partager une distance.
+enemy.spawn = straight 500 7 platform_01;
+enemy.spawn = straight 600 7 platform_01;
+enemy.spawn = straight 600 6 platform_01;
+enemy.spawn = oscillating 900 5 platform_02;
+enemy.spawn = straight 900 4 platform_02;
+enemy.spawn = aimed 1450 6 platform_03;
+enemy.spawn = straight 1450 2 platform_03;
+enemy.spawn = oscillating 1850 4 platform_04;
+enemy.spawn = aimed 2250 3 platform_05;
+enemy.spawn = straight 2250 1 platform_05;
+enemy.spawn = straight 2750 6 platform_06;
+enemy.spawn = oscillating 3200 5 platform_07;
+enemy.spawn = aimed 3650 3 platform_08;
+enemy.spawn = straight 3650 7 platform_08;
+enemy.spawn = straight 4150 4 platform_09;
+enemy.spawn = oscillating 4600 2 platform_10;
+enemy.spawn = aimed 5100 6 platform_11;
+enemy.spawn = straight 5100 0 platform_11;
+enemy.spawn = straight 5650 5 platform_12;
+enemy.spawn = oscillating 6150 7 platform_13;
+enemy.spawn = aimed 6650 3 platform_14;
+enemy.spawn = straight 7200 1 platform_15;
+enemy.spawn = oscillating 7750 4 platform_16;
+enemy.spawn = aimed 8300 6 platform_17;
+enemy.spawn = straight 8800 7 platform_18;
+
+# Escalier : distance de son pied, entree du pied, nombre de marches
+stairs.start = 10000 7;
+stairs.number = 7;
+
+# L'escalier se debloque apres les apparitions et la fin des ennemis actifs.
+level.unlockStairsWhen = allSpawnsTriggeredAndNoActiveEnemies;
+level.endWhen = playerReachesStairTop;
