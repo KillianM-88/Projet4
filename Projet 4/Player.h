@@ -9,6 +9,7 @@ struct Player
 	float facingX = 1.0f; // 1.0f pour la droite, -1.0f pour la gauche
 	int health = 3;
 	float invincibilityTimer = 0.0f; // Compteur de temps d'invincibilité après avoir été touché
+	int score = 0; // Score du joueur
 };
 
 void movePlayer(Player& player, float direction, float deltaTime, float screenWidth);

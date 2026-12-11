@@ -180,12 +180,18 @@ namespace
 				{
                     --enemy.health;
 					enemy.isAlive = enemy.health > 0;
+
+                    if (!enemy.isAlive)
+                    {
+						player.score += 100; 
+                    }
 					it = projectiles.erase(it);
 				}
                 else
                 {
 					++it;
                 }
+
             }
 
             if (player.invincibilityTimer > 0.0f)

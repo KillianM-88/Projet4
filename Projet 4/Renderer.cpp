@@ -103,6 +103,21 @@ bool loadPlatformTexture(SDL_Renderer* renderer, Platform& platform)
 	return platform.texture;
 }
 
+void drawHud(SDL_Renderer* renderer, const Player& player)
+{
+	const float scale = 3.0f;
+    const float scale_pos = 2.0f;
+
+	SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_SetRenderScale(renderer, scale, scale);
+    SDL_RenderDebugTextFormat(renderer, 20.0f / scale , 15.0f / scale, "HP : %d", player.health);
+    SDL_RenderDebugTextFormat(renderer, 20.0f / scale, 42.0f / scale, "Score : %d", player.score);
+
+    SDL_SetRenderScale(renderer, scale_pos, scale_pos);
+    SDL_RenderDebugTextFormat(renderer, 562.0f / scale_pos, 15.0f / scale_pos, "Position : %d", static_cast<int>(player.bounds.x));
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+
+}
 void drawScene(
     SDL_Renderer* renderer,
     const Ground& ground,
@@ -158,5 +173,6 @@ void drawScene(
     }
 
     drawPlayer(renderer, player, direction, textures, cameraX);
+	drawHud(renderer, player);
     SDL_RenderPresent(renderer);
 }
