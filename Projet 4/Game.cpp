@@ -72,6 +72,7 @@ namespace
         
         Enemy enemy{};
         enemy.bounds = { 700.0f, ground.bounds.y - 32.0f, 32.0f, 32.0f };
+		loadEnemyTexture(renderer, enemy);
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
         std::array<Layer, 5> layers{ {

@@ -22,6 +22,19 @@ SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
 
 namespace
 {
+	void drawSprite(SDL_Renderer* renderer, SDL_Texture* texture, float cellsize, 
+        int col, int row, const SDL_FRect& destination)
+	{
+        if (!texture) {
+            return;
+        }
+
+		SDL_FRect source{
+			col * cellsize, row * cellsize, cellsize, cellsize
+		};
+
+		SDL_RenderTexture(renderer, texture, &source, &destination);
+	}
 
     void drawPlayer(SDL_Renderer* renderer, const Player& player,
         float direction, const SlimeTextures& textures, double cameraX)
@@ -66,11 +79,6 @@ namespace
             frameIndex = static_cast<int>((timeMs / 100) % 8);
         }
 
-
-        SDL_FRect source{
-            frameIndex * cellSize, 0.0f, cellSize, cellSize
-        };
-
         SDL_FRect destination{
             player.bounds.x - static_cast<float>(cameraX) + (player.bounds.w - cellSize) / 2.0f,
             player.bounds.y + player.bounds.h - feetY,
@@ -78,8 +86,38 @@ namespace
             cellSize
         };
 
-        SDL_RenderTexture(renderer, currentTexture, &source, &destination);
+        drawSprite(renderer, currentTexture, cellSize, frameIndex, 0, destination);
     }
+
+    void drawBat(SDL_Renderer* renderer, const Enemy& enemy, SDL_Texture* batTexture, double cameraX)
+    {
+        constexpr float cellSize = 32.0f;
+        int row = 3;
+        int col = static_cast<int>((SDL_GetTicks() / 120) % 4);
+
+		SDL_FRect destination{
+			enemy.bounds.x - static_cast<float>(cameraX),
+			enemy.bounds.y + enemy.bounds.h - cellSize,
+			cellSize,
+			cellSize
+		};
+
+        drawSprite(renderer, batTexture, cellSize, col, row, destination);
+    }
+
+	void drawEnemy(SDL_Renderer* renderer, const Enemy& enemy, const EnemyTextures& enemyTextures, double cameraX)
+	{
+		if (!enemy.isAlive)
+		{
+			return;
+		}
+
+		if (enemy.species == EnemySpecies::Bat)
+		{
+			drawBat(renderer, enemy, enemyTextures.bat, cameraX);
+		}
+
+	}
 }
 
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
@@ -103,6 +141,13 @@ bool loadPlatformTexture(SDL_Renderer* renderer, Platform& platform)
 	return platform.texture;
 }
 
+bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures)
+{
+	textures.bat = loadTexture(renderer, "assets/sprites/bat.png");
+
+	return textures.bat;
+}
+
 void drawHud(SDL_Renderer* renderer, const Player& player)
 {
 	const float scale = 3.0f;
@@ -123,6 +168,7 @@ void drawScene(
     const Ground& ground,
     const Player& player,
     const Enemy& enemy,
+    const EnemyTextures& enemyTextures,
     const std::vector<Projectile>& projectiles,
     float direction,
     const SlimeTextures& textures,
