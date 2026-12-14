@@ -115,6 +115,7 @@ namespace
 		{
 			row = 1;
 		}
+
         int col = static_cast<int>((SDL_GetTicks() / 120) % 4);
 
         SDL_FRect destination{
@@ -160,6 +161,12 @@ bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground)
     ground.texture = loadTexture(renderer, "assets/ground.png");
 
     return ground.texture != nullptr;
+}
+
+SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer)
+{
+	SDL_Texture* platformTexture = loadTexture(renderer, "assets/sprites/platform.png");
+	return platformTexture;
 }
 
 // Chargement des textures des ennemis
@@ -214,6 +221,7 @@ void drawScene(
     SDL_Renderer* renderer,
     const Ground& ground,
     const std::vector<Platform>& platforms,
+	SDL_Texture* platformTexture,
     const Player& player,
     const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
@@ -271,15 +279,16 @@ void drawScene(
     }
 
     // Affichage des plateformes
-    SDL_SetRenderDrawColor(renderer, 145, 110, 75, 255);
 
     for (const Platform& platform : platforms)
     {
         SDL_FRect screenBounds = platform.bounds;
 
         screenBounds.x -= static_cast<float>(cameraX);
+		screenBounds.y -= 5.0f; // Ajustement pour éviter un petit espace
+		screenBounds.h += 5.0f; // Ajustement pour éviter un petit espace
 
-        SDL_RenderFillRect(renderer, &screenBounds);
+        SDL_RenderTexture(renderer, platformTexture, nullptr, &screenBounds);
     }
 
     // Affichage de tous les ennemis

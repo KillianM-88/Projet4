@@ -2,24 +2,24 @@ level.title = "Level 01";
 level.scrollSpeed = 120;
 
 # Plateforme : id x y largeur hauteur
-platform = platform_01 450 450 180 20;
-platform = platform_02 850 370 180 20;
-platform = platform_03 1300 470 210 20;
-platform = platform_04 1750 390 170 20;
-platform = platform_05 2150 300 240 20;
-platform = platform_06 2650 430 230 20;
-platform = platform_07 3150 350 170 20;
-platform = platform_08 3600 460 220 20;
-platform = platform_09 4100 380 200 20;
-platform = platform_10 4550 290 220 20;
-platform = platform_11 5050 420 260 20;
-platform = platform_12 5600 340 220 20;
-platform = platform_13 6100 460 190 20;
-platform = platform_14 6600 370 240 20;
-platform = platform_15 7150 280 240 20;
-platform = platform_16 7700 430 270 20;
-platform = platform_17 8250 350 210 20;
-platform = platform_18 8750 450 240 20;
+platform = platform_01 450 450 180 30;
+platform = platform_02 850 370 180 30;
+platform = platform_03 1300 470 210 30;
+platform = platform_04 1750 390 170 30;
+platform = platform_05 2150 300 240 30;
+platform = platform_06 2650 430 230 30;
+platform = platform_07 3150 350 170 30;
+platform = platform_08 3600 460 220 30;
+platform = platform_09 4100 380 200 30;
+platform = platform_10 4550 290 220 30;
+platform = platform_11 5050 420 260 30;
+platform = platform_12 5600 340 220 30;
+platform = platform_13 6100 460 190 30;
+platform = platform_14 6600 370 240 30;
+platform = platform_15 7150 280 240 30;
+platform = platform_16 7700 430 270 30;
+platform = platform_17 8250 350 210 30;
+platform = platform_18 8750 450 240 30;
 
 # Ennemi : type distance vague plateforme
 # Les vagues sont numerotees de 0 a 7. Plusieurs ennemis peuvent partager une distance.

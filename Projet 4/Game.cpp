@@ -220,6 +220,13 @@ namespace
             return;
         }
 
+		SDL_Texture* platformTexture = loadPlatformTexture(renderer);
+		if (!platformTexture)
+		{
+			SDL_Log("Erreur de chargement de la texture des plateformes");
+			return;
+		}
+
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
 
@@ -571,6 +578,7 @@ namespace
                 renderer,
                 ground,
                 platforms,
+                platformTexture,
                 player,
                 enemies,
                 projectiles,
