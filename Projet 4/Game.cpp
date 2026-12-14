@@ -17,6 +17,7 @@ namespace
     constexpr int width = 800;
     constexpr int height = 600;
 
+    // Gestion des entrées clavier
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed)
     {
@@ -46,7 +47,7 @@ namespace
 
         const bool* keyboard = SDL_GetKeyboardState(nullptr);
 
-        // Vérifie si le bouton de saut reste maintenu
+        // Vérifie si le joueur maintient la touche de saut
         jumpHeld = keyboard[SDL_SCANCODE_SPACE] ||
             keyboard[SDL_SCANCODE_W];
 
@@ -63,6 +64,7 @@ namespace
         return true;
     }
 
+    // Gestion des collisions entre le joueur et les plateformes
     void updatePlayerOnPlatforms(
         Player& player,
         bool jumpPressed,
@@ -71,7 +73,8 @@ namespace
         float groundY,
         const std::vector<Platform>& platforms)
     {
-        const float previousFeetY = player.bounds.y + player.bounds.h;
+        const float previousFeetY =
+            player.bounds.y + player.bounds.h;
 
         constexpr float tolerance = 0.5f;
 
@@ -86,7 +89,8 @@ namespace
                 player.bounds.x < p.x + p.w &&
                 player.bounds.x + player.bounds.w > p.x;
 
-            if (overlapsX && std::abs(previousFeetY - p.y) <= tolerance)
+            if (overlapsX &&
+                std::abs(previousFeetY - p.y) <= tolerance)
             {
                 hasSupport = true;
                 break;
@@ -99,16 +103,23 @@ namespace
             player.isGrounded = false;
         }
 
-        // Gestion du saut et de la gravité
-        updateJump(player, jumpPressed, jumpHeld, deltaTime, groundY);
+        // Gestion du saut variable et de la gravité
+        updateJump(
+            player,
+            jumpPressed,
+            jumpHeld,
+            deltaTime,
+            groundY
+        );
 
-        // Pendant la montée, le slime traverse les plateformes
+        // Le joueur traverse les plateformes pendant la montée
         if (player.velocityY < 0.0f)
         {
             return;
         }
 
-        const float currentFeetY = player.bounds.y + player.bounds.h;
+        const float currentFeetY =
+            player.bounds.y + player.bounds.h;
 
         float landingY = groundY;
         bool landedOnPlatform = false;
@@ -132,7 +143,7 @@ namespace
             }
         }
 
-        // Atterrissage sur la plateforme
+        // Atterrissage sur une plateforme
         if (landedOnPlatform)
         {
             player.bounds.y = landingY - player.bounds.h;
@@ -142,17 +153,40 @@ namespace
         }
     }
 
-    void play(SDL_Renderer* renderer, const SlimeTextures& textures)
+    // Boucle principale du jeu
+    void play(SDL_Renderer* renderer,
+        const SlimeTextures& textures,
+        const EnemyTextures& enemyTextures)
     {
-        constexpr float groundHeight = 50.0f;
-        SDL_FRect ground{
-            0.0f, height - groundHeight, static_cast<float>(width), groundHeight
+        // Initialisation du sol
+        Ground ground{};
+
+        ground.bounds = {
+            0.0f,
+            height - ground.height,
+            static_cast<float>(width),
+            ground.height
         };
 
+        if (!loadGroundTexture(renderer, ground))
+        {
+            SDL_Log("Erreur de chargement du sol");
+            return;
+        }
+
+        // Initialisation du joueur
         Player player{};
-        player.bounds = { 100.0f, ground.y - 32.0f, 40.0f, 32.0f };
+
+        player.bounds = {
+            100.0f,
+            ground.bounds.y - 32.0f,
+            40.0f,
+            32.0f
+        };
+
         player.isGrounded = true;
 
+        // Initialisation des cinq couches du parallax
         std::array<Layer, 5> layers{ {
             { "background1.png", 0.10 },
             { "background2.png", 0.30 },
@@ -163,84 +197,113 @@ namespace
 
         if (!loadLayers(renderer, layers))
         {
+            SDL_Log("Erreur de chargement du parallax");
             return;
         }
 
+        // Chargement des apparitions des ennemis
         std::vector<EnemySpawn> spawns;
+
         if (!loadEnemySpawns("assets/levels/level01.txt", spawns))
         {
             return;
         }
 
-        SDL_Log("Enemy spawns loaded: %d", static_cast<int>(spawns.size()));
+        SDL_Log("Enemy spawns loaded: %d",
+            static_cast<int>(spawns.size()));
 
+        // Chargement des plateformes
+        std::vector<Platform> platforms;
+
+        if (!loadPlatforms("assets/levels/level01.txt", platforms))
+        {
+            return;
+        }
+
+        SDL_Log("Platforms loaded: %d",
+            static_cast<int>(platforms.size()));
+
+        // Initialisation des différents tableaux dynamiques
         std::size_t nextSpawnIndex = 0;
+
         std::vector<Enemy> enemies;
         std::vector<Projectile> projectiles;
         std::vector<Projectile> enemyProjectiles;
-
-		std::vector<Platform> platforms;
-
-		if (!loadPlatforms("assets/levels/level01.txt", platforms))
-		{
-			return;
-		}
-
-		SDL_Log("Platforms loaded: %d", static_cast<int>(platforms.size()));
-
 
         Uint64 previousTicks = SDL_GetTicksNS();
 
         while (true)
         {
+            // Gestion des entrées
             float direction = 0.0f;
             bool jumpPressed = false;
-			bool jumpHeld = false;
+            bool jumpHeld = false;
             bool shootPressed = false;
 
-            if (!readInput(direction, jumpPressed, jumpHeld, shootPressed))
+            if (!readInput(direction, jumpPressed,
+                jumpHeld, shootPressed))
             {
                 break;
             }
 
+            // Calcul du temps entre deux images
             const Uint64 currentTicks = SDL_GetTicksNS();
+
             const float deltaTime =
-                static_cast<float>(currentTicks - previousTicks) / 1'000'000'000.0f;
+                static_cast<float>(currentTicks - previousTicks)
+                / 1'000'000'000.0f;
+
             previousTicks = currentTicks;
 
+            // Gestion du temps d'invincibilité
             if (player.invincibilityTimer > 0.0f)
             {
                 player.invincibilityTimer -= deltaTime;
             }
 
+            // Mémorisation de la direction du joueur
             if (direction != 0.0f)
             {
                 player.facingX = direction;
             }
 
-            movePlayer(player, direction, deltaTime, static_cast<float>(width));
+            // Déplacement horizontal du joueur
+            movePlayer(
+                player,
+                direction,
+                deltaTime,
+                static_cast<float>(width)
+            );
 
+            // Gestion du saut et des plateformes
             updatePlayerOnPlatforms(
                 player,
                 jumpPressed,
                 jumpHeld,
                 deltaTime,
-                ground.y,
+                ground.bounds.y,
                 platforms
             );
 
-            // La caméra suit le centre du slime. Les deux bords sont en coordonnées du niveau.
-            const double cameraX = player.bounds.x + player.bounds.w / 2.0 - width / 2.0;
-            const float cameraRight = static_cast<float>(cameraX + width);
+            // Centrage de la caméra sur le joueur
+            const double cameraX =
+                player.bounds.x + player.bounds.w / 2.0
+                - width / 2.0;
 
-            // Plusieurs ennemis peuvent être prévus à la même distance.
+            const float cameraRight =
+                static_cast<float>(cameraX + width);
+
+            // Apparition des ennemis selon le défilement de la caméra
             while (nextSpawnIndex < spawns.size() &&
                 cameraRight >= spawns[nextSpawnIndex].distance)
             {
                 const EnemySpawn& spawn = spawns[nextSpawnIndex];
+
                 ++nextSpawnIndex;
 
+                // Recherche de la plateforme associée à l'ennemi
                 const Platform* support = nullptr;
+
                 for (const Platform& platform : platforms)
                 {
                     if (platform.id == spawn.platformId)
@@ -252,55 +315,86 @@ namespace
 
                 if (support == nullptr)
                 {
-                    SDL_Log("Unknown platform: %s", spawn.platformId.c_str());
+                    SDL_Log("Unknown platform: %s",
+                        spawn.platformId.c_str());
+
                     continue;
                 }
 
-                constexpr float enemySize = 32.0f;
+                // Taille adaptée au sprite de la chauve-souris
+                constexpr float enemySize = 64.0f;
+
                 const SDL_FRect& p = support->bounds;
 
                 if (p.w < enemySize)
                 {
-                    SDL_Log("Platform too narrow for enemy: %s", support->id.c_str());
+                    SDL_Log("Platform too narrow for enemy: %s",
+                        support->id.c_str());
+
                     continue;
                 }
 
+                // Création de l'ennemi
                 Enemy newEnemy{};
+
                 newEnemy.type = spawn.type;
+                newEnemy.species = EnemySpecies::Bat;
+
+                // Limites de déplacement sur la plateforme
                 newEnemy.patrolLeft = p.x;
                 newEnemy.patrolRight = p.x + p.w - enemySize;
                 newEnemy.patrolsPlatform = true;
 
-                const float spawnX = std::clamp(cameraRight,
+                // Position d'apparition de l'ennemi
+                const float spawnX = std::clamp(
+                    cameraRight,
                     newEnemy.patrolLeft,
-                    newEnemy.patrolRight);
+                    newEnemy.patrolRight
+                );
 
-                newEnemy.bounds = { spawnX, p.y - enemySize, enemySize, enemySize };
+                newEnemy.bounds = {
+                    spawnX,
+                    p.y - enemySize,
+                    enemySize,
+                    enemySize
+                };
 
-                // Pour ta version de Enemy.cpp utilisant startY + 50 * sin(...).
+                // Évite que l'ennemi oscillant traverse sa plateforme
                 if (newEnemy.type == EnemyType::Oscillating)
                 {
                     newEnemy.bounds.y -= 50.0f;
                 }
 
                 newEnemy.startY = newEnemy.bounds.y;
+
                 enemies.push_back(newEnemy);
+
+                SDL_Log("Spawn triggered at %d", spawn.distance);
             }
 
-            // Chaque ennemi du niveau applique son propre comportement.
+            // Mise à jour de tous les ennemis
             for (Enemy& enemy : enemies)
             {
                 if (enemy.isAlive)
                 {
-                    updateEnemy(enemy, deltaTime, player.bounds, enemyProjectiles);
+                    updateEnemy(
+                        enemy,
+                        deltaTime,
+                        player.bounds,
+                        enemyProjectiles
+                    );
+
+                    // Patrouille entre les deux bords de la plateforme
                     if (enemy.patrolsPlatform)
                     {
-                        if (enemy.velocityX < 0.0f && enemy.bounds.x <= enemy.patrolLeft)
+                        if (enemy.velocityX < 0.0f &&
+                            enemy.bounds.x <= enemy.patrolLeft)
                         {
                             enemy.bounds.x = enemy.patrolLeft;
                             enemy.velocityX = -enemy.velocityX;
                         }
-                        else if (enemy.velocityX > 0.0f && enemy.bounds.x >= enemy.patrolRight)
+                        else if (enemy.velocityX > 0.0f &&
+                            enemy.bounds.x >= enemy.patrolRight)
                         {
                             enemy.bounds.x = enemy.patrolRight;
                             enemy.velocityX = -enemy.velocityX;
@@ -309,17 +403,23 @@ namespace
                 }
             }
 
-            for (auto it = enemyProjectiles.begin(); it != enemyProjectiles.end(); )
+            // Mise à jour des projectiles ennemis
+            for (auto it = enemyProjectiles.begin();
+                it != enemyProjectiles.end(); )
             {
-                it->bounds.x += it->velocityX * deltaTime;
-                it->bounds.y += it->velocityY * deltaTime;
+                updateProjectile(*it, deltaTime);
 
-                if (SDL_HasRectIntersectionFloat(&it->bounds, &player.bounds))
+                // Collision entre un projectile ennemi et le joueur
+                if (SDL_HasRectIntersectionFloat(
+                    &it->bounds, &player.bounds))
                 {
-                    if (player.health > 0 && player.invincibilityTimer <= 0.0f)
+                    if (player.health > 0 &&
+                        player.invincibilityTimer <= 0.0f)
                     {
                         --player.health;
+
                         player.invincibilityTimer = 1.0f;
+
                         SDL_Log("Player health: %d", player.health);
                     }
 
@@ -331,14 +431,17 @@ namespace
                 }
             }
 
+            // Création d'un projectile du joueur
             if (shootPressed)
             {
                 constexpr float shotSize = 8.0f;
                 constexpr float shotSpeed = 320.0f;
 
                 const bool* keyboard = SDL_GetKeyboardState(nullptr);
+
                 float aimY = 0.0f;
 
+                // Gestion des tirs en diagonale
                 if (keyboard[SDL_SCANCODE_UP])
                 {
                     aimY = -1.0f;
@@ -348,52 +451,84 @@ namespace
                     aimY = 1.0f;
                 }
 
+                // Le tir part du côté où regarde le joueur
                 float startX = player.bounds.x + player.bounds.w;
+
                 if (player.facingX < 0.0f)
                 {
                     startX = player.bounds.x - shotSize;
                 }
 
                 const float startY =
-                    player.bounds.y + (player.bounds.h - shotSize) / 2.0f;
+                    player.bounds.y +
+                    (player.bounds.h - shotSize) / 2.0f;
 
+                // Conservation de la vitesse en diagonale
                 float axisSpeed = shotSpeed;
+
                 if (aimY != 0.0f)
                 {
                     axisSpeed *= 0.70710678f;
                 }
 
                 Projectile projectile{};
-                projectile.bounds = { startX, startY, shotSize, shotSize };
+
+                projectile.bounds = {
+                    startX,
+                    startY,
+                    shotSize,
+                    shotSize
+                };
+
                 projectile.velocityX = player.facingX * axisSpeed;
                 projectile.velocityY = aimY * axisSpeed;
+
                 projectiles.push_back(projectile);
             }
 
-            for (auto it = projectiles.begin(); it != projectiles.end(); )
+            // Mise à jour des projectiles du joueur
+            for (auto it = projectiles.begin();
+                it != projectiles.end(); )
             {
                 updateProjectile(*it, deltaTime);
 
-                if (it->velocityY > 0.0f && it->bounds.y + it->bounds.h >= ground.y)
+                // Rebond du projectile sur le sol
+                if (it->velocityY > 0.0f &&
+                    it->bounds.y + it->bounds.h >= ground.bounds.y)
                 {
-                    it->bounds.y = ground.y - it->bounds.h;
+                    it->bounds.y = ground.bounds.y - it->bounds.h;
                     it->velocityY = -it->velocityY;
                 }
 
                 bool hitEnemy = false;
 
+                // Collision entre un projectile et les ennemis
                 for (Enemy& enemy : enemies)
                 {
                     if (enemy.isAlive &&
-                        SDL_HasRectIntersectionFloat(&it->bounds, &enemy.bounds))
+                        SDL_HasRectIntersectionFloat(
+                            &it->bounds, &enemy.bounds))
                     {
                         --enemy.health;
+
                         enemy.isAlive = enemy.health > 0;
+
+                        // Ajout du score après la mort d'un ennemi
+                        if (!enemy.isAlive)
+                        {
+                            player.score += 100;
+
+                            SDL_Log("Score: %d", player.score);
+                        }
+
                         hitEnemy = true;
-                        break; // Un projectile touche un seul ennemi.
+
+                        // Un projectile ne touche qu'un seul ennemi
+                        break;
                     }
                 }
 
+                // Suppression du projectile après collision
                 if (hitEnemy)
                 {
                     it = projectiles.erase(it);
@@ -404,34 +539,55 @@ namespace
                 }
             }
 
-            if (player.health > 0 && player.invincibilityTimer <= 0.0f)
+            // Collision directe entre le joueur et les ennemis
+            if (player.health > 0 &&
+                player.invincibilityTimer <= 0.0f)
             {
                 for (const Enemy& enemy : enemies)
                 {
                     if (enemy.isAlive &&
-                        SDL_HasRectIntersectionFloat(&player.bounds, &enemy.bounds))
+                        SDL_HasRectIntersectionFloat(
+                            &player.bounds, &enemy.bounds))
                     {
                         --player.health;
+
                         player.invincibilityTimer = 1.0f;
+
                         SDL_Log("Player health: %d", player.health);
+
                         break;
                     }
                 }
             }
 
+            // Arrêt du jeu lorsque le joueur meurt
             if (player.health <= 0)
             {
                 break;
             }
 
-            drawScene(renderer, ground, platforms, player, enemies, projectiles,
-                enemyProjectiles, direction, textures, layers, cameraX);
+            // Affichage de toute la scène
+            drawScene(
+                renderer,
+                ground,
+                platforms,
+                player,
+                enemies,
+                projectiles,
+                enemyProjectiles,
+                direction,
+                textures,
+                enemyTextures,
+                layers,
+                cameraX
+            );
 
             SDL_Delay(16);
         }
     }
 }
 
+// Initialisation et lancement du jeu
 int Game::run()
 {
     if (!SDL_Init(SDL_INIT_VIDEO))
@@ -443,25 +599,36 @@ int Game::run()
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
 
-    if (!SDL_CreateWindowAndRenderer("Super Slime Bros", width, height, 0,
-        &window, &renderer))
+    if (!SDL_CreateWindowAndRenderer(
+        "Super Slime Bros",
+        width,
+        height,
+        0,
+        &window,
+        &renderer))
     {
         SDL_Log("Window creation failed: %s", SDL_GetError());
+
         SDL_Quit();
+
         return 1;
     }
 
+    // Chargement des textures du joueur et des ennemis
     SlimeTextures textures{};
-    const bool loaded = loadSlimeTextures(renderer, textures);
+    EnemyTextures enemyTextures{};
 
-    if (loaded)
+    const bool loaded = loadSlimeTextures(renderer, textures);
+    const bool enemyLoaded = loadEnemyTextures(renderer, enemyTextures);
+
+    if (loaded && enemyLoaded)
     {
-        play(renderer, textures);
+        play(renderer, textures, enemyTextures);
     }
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
-    return loaded ? 0 : 1;
+    return loaded && enemyLoaded ? 0 : 1;
 }

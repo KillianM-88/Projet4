@@ -3,9 +3,9 @@
 
 #include <SDL3_image/SDL_image.h>
 #include <algorithm>
+#include <cmath>
 
-
-// Hors du namespace : Parallax.cpp doit pouvoir l'utiliser
+// Hors du namespace pour permettre son utilisation dans Parallax.cpp
 SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
 {
     SDL_Texture* texture = IMG_LoadTexture(renderer, path);
@@ -17,42 +17,67 @@ SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path)
     }
 
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+
     return texture;
 }
 
 namespace
 {
+    // Dessine une image provenant d'une spritesheet
+    void drawSprite(SDL_Renderer* renderer, SDL_Texture* texture,
+        float cellSize, int col, int row, const SDL_FRect& destination)
+    {
+        if (!texture)
+        {
+            return;
+        }
 
+        SDL_FRect source{
+            col * cellSize,
+            row * cellSize,
+            cellSize,
+            cellSize
+        };
+
+        SDL_RenderTexture(renderer, texture, &source, &destination);
+    }
+
+    // Affichage du joueur
     void drawPlayer(SDL_Renderer* renderer, const Player& player,
         float direction, const SlimeTextures& textures, double cameraX)
     {
         constexpr float cellSize = 128.0f;
-        const Uint64 timeMs = SDL_GetTicks();
-        const Uint64 phase = (timeMs / 100);
 
+        const Uint64 timeMs = SDL_GetTicks();
+        const Uint64 phase = timeMs / 100;
+
+        // Clignotement pendant l'invincibilité
         if (player.invincibilityTimer > 0.0f && phase % 2 == 0)
         {
             return;
         }
 
         SDL_Texture* currentTexture = textures.idle;
+
         int frameIndex = static_cast<int>((timeMs / 120) % 8);
         float feetY = cellSize;
 
+        // Animation du saut
         if (!player.isGrounded)
         {
             currentTexture = textures.jump;
 
-            // Cette vitesse correspond à l'impulsion de saut dans Player.cpp.
-			constexpr float jumpSpeed = playerJumpSpeed;
+            constexpr float jumpSpeed = playerJumpSpeed;
+
             const float progress = std::clamp(
                 (player.velocityY + jumpSpeed) / (2.0f * jumpSpeed),
-                0.0f, 1.0f
+                0.0f,
+                1.0f
             );
 
             frameIndex = static_cast<int>(progress * 12.0f + 0.5f);
 
-            // Position des pieds du slime dans les 13 images du saut.
+            // Position des pieds du slime dans les 13 images du saut
             constexpr float jumpFeetY[13] = {
                 128, 128, 128, 128, 122, 116, 110,
                 106, 111, 126, 128, 128, 128
@@ -60,28 +85,62 @@ namespace
 
             feetY = jumpFeetY[frameIndex];
         }
+        // Animation de marche
         else if (direction != 0.0f)
         {
             currentTexture = textures.walk;
             frameIndex = static_cast<int>((timeMs / 100) % 8);
         }
 
-
-        SDL_FRect source{
-            frameIndex * cellSize, 0.0f, cellSize, cellSize
-        };
-
         SDL_FRect destination{
-            player.bounds.x - static_cast<float>(cameraX) + (player.bounds.w - cellSize) / 2.0f,
+            player.bounds.x - static_cast<float>(cameraX)
+                + (player.bounds.w - cellSize) / 2.0f,
             player.bounds.y + player.bounds.h - feetY,
             cellSize,
             cellSize
         };
 
-        SDL_RenderTexture(renderer, currentTexture, &source, &destination);
+        drawSprite(renderer, currentTexture, cellSize,
+            frameIndex, 0, destination);
+    }
+
+    // Animation de la chauve-souris
+    void drawBat(SDL_Renderer* renderer, const Enemy& enemy,
+        SDL_Texture* batTexture, double cameraX)
+    {
+        constexpr float cellSize = 32.0f;
+
+        int row = 3;
+        int col = static_cast<int>((SDL_GetTicks() / 120) % 4);
+
+        SDL_FRect destination{
+            enemy.bounds.x - static_cast<float>(cameraX),
+            enemy.bounds.y + enemy.bounds.h - cellSize * 2.0f,
+            cellSize * 2.0f,
+            cellSize * 2.0f
+        };
+
+        drawSprite(renderer, batTexture, cellSize,
+            col, row, destination);
+    }
+
+    // Affichage de l'ennemi selon son espèce
+    void drawEnemy(SDL_Renderer* renderer, const Enemy& enemy,
+        const EnemyTextures& enemyTextures, double cameraX)
+    {
+        if (!enemy.isAlive)
+        {
+            return;
+        }
+
+        if (enemy.species == EnemySpecies::Bat)
+        {
+            drawBat(renderer, enemy, enemyTextures.bat, cameraX);
+        }
     }
 }
 
+// Chargement des textures du joueur
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
 {
     textures.idle = loadTexture(renderer, "assets/sprites/Idle.png");
@@ -91,71 +150,169 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
     return textures.idle && textures.walk && textures.jump;
 }
 
+// Chargement de la texture du sol
+bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground)
+{
+    ground.texture = loadTexture(renderer, "assets/ground.png");
 
+    return ground.texture != nullptr;
+}
 
+// Chargement des textures des ennemis
+bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures)
+{
+    textures.bat = loadTexture(renderer, "assets/sprites/bat.png");
+
+    return textures.bat != nullptr;
+}
+
+// Affichage de la vie, du score et de la position
+void drawHud(SDL_Renderer* renderer, const Player& player)
+{
+    const float scale = 3.0f;
+    const float scalePos = 2.0f;
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_SetRenderScale(renderer, scale, scale);
+
+    SDL_RenderDebugTextFormat(
+        renderer,
+        20.0f / scale,
+        15.0f / scale,
+        "HP : %d",
+        player.health
+    );
+
+    SDL_RenderDebugTextFormat(
+        renderer,
+        20.0f / scale,
+        42.0f / scale,
+        "Score : %d",
+        player.score
+    );
+
+    SDL_SetRenderScale(renderer, scalePos, scalePos);
+
+    SDL_RenderDebugTextFormat(
+        renderer,
+        562.0f / scalePos,
+        15.0f / scalePos,
+        "Position : %d",
+        static_cast<int>(player.bounds.x)
+    );
+
+    // Rétablissement de l'échelle normale
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+}
+
+// Affichage de toute la scène
 void drawScene(
     SDL_Renderer* renderer,
-    const SDL_FRect& ground,
-	const std::vector<Platform>& platforms,
+    const Ground& ground,
+    const std::vector<Platform>& platforms,
     const Player& player,
     const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
-	const std::vector<Projectile>& enemyProjectiles,
+    const std::vector<Projectile>& enemyProjectiles,
     float direction,
     const SlimeTextures& textures,
+    const EnemyTextures& enemyTextures,
     const std::array<Layer, 5>& layers,
     double cameraX)
-
 {
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
     SDL_RenderClear(renderer);
-    
-    // Le parallax se dessine après le clear mais AVANT le sol et le joueur,
-    // sinon il les recouvrirait (SDL dessine dans l'ordre des appels)
+
+    // Affichage du parallax
     drawLayers(renderer, layers, cameraX);
 
-    SDL_SetRenderDrawColor(renderer, 105, 85, 75, 255);
-    SDL_RenderFillRect(renderer, &ground);
+    // Affichage du sol texturé
+    if (ground.texture)
+    {
+        float tileW = 0.0f;
+        float tileH = 0.0f;
 
+        SDL_GetTextureSize(ground.texture, &tileW, &tileH);
+
+        if (tileW > 0.0f)
+        {
+            float offset = std::fmod(
+                static_cast<float>(cameraX), tileW
+            );
+
+            if (offset < 0.0f)
+            {
+                offset += tileW;
+            }
+
+            offset = std::floor(offset);
+
+            for (float x = -offset; x < ground.bounds.w; x += tileW)
+            {
+                SDL_FRect destination{
+                    x,
+                    ground.bounds.y,
+                    tileW,
+                    ground.bounds.h
+                };
+
+                SDL_RenderTexture(
+                    renderer,
+                    ground.texture,
+                    nullptr,
+                    &destination
+                );
+            }
+        }
+    }
+
+    // Affichage des plateformes
     SDL_SetRenderDrawColor(renderer, 145, 110, 75, 255);
 
     for (const Platform& platform : platforms)
     {
         SDL_FRect screenBounds = platform.bounds;
+
         screenBounds.x -= static_cast<float>(cameraX);
+
         SDL_RenderFillRect(renderer, &screenBounds);
     }
 
-    SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
-
+    // Affichage de tous les ennemis
     for (const Enemy& enemy : enemies)
     {
-        if (enemy.isAlive)
-        {
-            SDL_FRect enemyScreen = enemy.bounds;
-            enemyScreen.x -= static_cast<float>(cameraX);
-            SDL_RenderFillRect(renderer, &enemyScreen);
-        }
+        drawEnemy(renderer, enemy, enemyTextures, cameraX);
     }
-   
 
+    // Affichage des projectiles du joueur
     SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);
+
     for (const Projectile& projectile : projectiles)
     {
         SDL_FRect projScreen = projectile.bounds;
+
         projScreen.x -= static_cast<float>(cameraX);
+
         SDL_RenderFillRect(renderer, &projScreen);
     }
 
+    // Affichage des projectiles ennemis
     SDL_SetRenderDrawColor(renderer, 255, 140, 50, 255);
 
     for (const Projectile& shot : enemyProjectiles)
     {
         SDL_FRect shotScreen = shot.bounds;
+
         shotScreen.x -= static_cast<float>(cameraX);
+
         SDL_RenderFillRect(renderer, &shotScreen);
     }
 
+    // Affichage du joueur
     drawPlayer(renderer, player, direction, textures, cameraX);
+
+    // Affichage de l'interface
+    drawHud(renderer, player);
+
     SDL_RenderPresent(renderer);
 }

@@ -14,6 +14,12 @@ enum class EnemyType
 
 bool parseEnemyType(const std::string& typeName, EnemyType& type);
 
+enum class EnemySpecies
+{
+	Bat,
+	Goblin
+};
+
 struct Enemy
 {
     SDL_FRect bounds{};
@@ -21,11 +27,16 @@ struct Enemy
     float startY = 0.0f;
     int health = 3;
     bool isAlive = true;
+
     EnemyType type = EnemyType::Straight;
+    EnemySpecies species = EnemySpecies::Bat;
+
     float shotCooldown = 1.0f;
+
 	bool patrolsPlatform = false;
 	float patrolLeft = 0.0f;
-	float patrolRight = 0.0f;
+	float patrolRight = 0.0f;	
+
 };
 
 void updateEnemy(Enemy& enemy, float deltaTime,
