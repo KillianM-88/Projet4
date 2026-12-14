@@ -1,27 +1,26 @@
 #include "Player.h"
 #include <algorithm>
 
-void movePlayer(Player& player, float direction, float deltaTime, float screenWidth)
+void movePlayer(Player& player, float direction,
+    float deltaTime, float screenWidth)
 {
-	
-	constexpr float moveSpeed = 200.0f;
-	
-	player.bounds.x += direction * moveSpeed * deltaTime;
+    constexpr float moveSpeed = 200.0f;
 
-	const float maxX = screenWidth - player.bounds.w;
-
+    player.bounds.x += direction * moveSpeed * deltaTime;
 }
 
-void updateJump(Player& player, bool jumpPressed, float deltaTime, float groundY)
+void updateJump(Player& player, bool jumpPressed,
+    bool jumpHeld, float deltaTime, float groundY)
 {
-    constexpr float jumpSpeed = 500.0f;
     constexpr float gravity = 1400.0f;
+    constexpr float heldGravity = 700.0f;
 
+    // Début du saut
     if (jumpPressed && player.isGrounded)
     {
-        // En SDL, une vitesse verticale négative fait monter le slime.
-        player.velocityY = -jumpSpeed;
+        player.velocityY = -playerJumpSpeed;
         player.isGrounded = false;
+        player.jumpHoldTimer = 0.18f;
     }
 
     if (player.isGrounded)
@@ -29,14 +28,32 @@ void updateJump(Player& player, bool jumpPressed, float deltaTime, float groundY
         return;
     }
 
-    player.velocityY += gravity * deltaTime;
+    // Si le joueur relâche rapidement la touche,
+    // on réduit la hauteur du saut
+    if (!jumpHeld && player.jumpHoldTimer > 0.0f)
+    {
+        player.velocityY = std::max(player.velocityY, -420.0f);
+        player.jumpHoldTimer = 0.0f;
+    }
+
+    // Réduction temporaire de la gravité
+    const float heldTime = std::min(deltaTime, player.jumpHoldTimer);
+
+    player.jumpHoldTimer -= heldTime;
+
+    player.velocityY += heldGravity * heldTime;
+    player.velocityY += gravity * (deltaTime - heldTime);
+
+    // Déplacement vertical
     player.bounds.y += player.velocityY * deltaTime;
 
-    // À l’atterrissage, on pose les pieds du slime exactement sur le sol.
-    if (player.bounds.y + player.bounds.h >= groundY)
+    // Collision avec le sol
+    if (player.velocityY >= 0.0f &&
+        player.bounds.y + player.bounds.h >= groundY)
     {
         player.bounds.y = groundY - player.bounds.h;
         player.velocityY = 0.0f;
         player.isGrounded = true;
+        player.jumpHoldTimer = 0.0f;
     }
 }

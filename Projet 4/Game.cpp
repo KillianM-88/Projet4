@@ -17,7 +17,8 @@ namespace
     constexpr int width = 800;
     constexpr int height = 600;
 
-    bool readInput(float& direction, bool& jumpPressed, bool& shootPressed)
+    bool readInput(float& direction, bool& jumpPressed,
+        bool& jumpHeld, bool& shootPressed)
     {
         SDL_Event event;
 
@@ -28,13 +29,13 @@ namespace
                 return false;
             }
 
-            if (event.type == SDL_EVENT_KEY_DOWN &&
-                (event.key.scancode == SDL_SCANCODE_SPACE ||
-                    event.key.scancode == SDL_SCANCODE_W) &&
-                !event.key.repeat)
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
             {
-                jumpPressed = true;
-            }
+                if (event.key.scancode == SDL_SCANCODE_SPACE ||
+                    event.key.scancode == SDL_SCANCODE_W)
+                {
+                    jumpPressed = true;
+                }
 
                 if (event.key.scancode == SDL_SCANCODE_F)
                 {
@@ -45,9 +46,10 @@ namespace
 
         const bool* keyboard = SDL_GetKeyboardState(nullptr);
 
-        jumpHeld = keyboard[SDL_SCANCODE_SPACE] || keyboard[SDL_SCANCODE_W];
+        // Vérifie si le bouton de saut reste maintenu
+        jumpHeld = keyboard[SDL_SCANCODE_SPACE] ||
+            keyboard[SDL_SCANCODE_W];
 
-        // Sur un clavier AZERTY, ces positions correspondent à Q, D et Z.
         if (keyboard[SDL_SCANCODE_A])
         {
             direction -= 1.0f;
@@ -58,26 +60,28 @@ namespace
             direction += 1.0f;
         }
 
-        if (keyboard[SDL_SCANCODE_W])
-        {
-            jumpPressed = true;
-        }
-
         return true;
     }
 
-    void updatePlayerOnPlatforms(Player& player, bool jumpPressed, float deltaTime,
-        float groundY, const std::vector<Platform>& platforms)
+    void updatePlayerOnPlatforms(
+        Player& player,
+        bool jumpPressed,
+        bool jumpHeld,
+        float deltaTime,
+        float groundY,
+        const std::vector<Platform>& platforms)
     {
         const float previousFeetY = player.bounds.y + player.bounds.h;
+
         constexpr float tolerance = 0.5f;
 
-        // Après le déplacement horizontal, vérifie ce qui soutient encore le slime.
+        // Vérifie si le joueur possède un support sous ses pieds
         bool hasSupport = previousFeetY >= groundY - tolerance;
 
         for (const Platform& platform : platforms)
         {
             const SDL_FRect& p = platform.bounds;
+
             const bool overlapsX =
                 player.bounds.x < p.x + p.w &&
                 player.bounds.x + player.bounds.w > p.x;
@@ -89,44 +93,52 @@ namespace
             }
         }
 
+        // Le joueur tombe lorsqu'il quitte une plateforme
         if (!hasSupport)
         {
             player.isGrounded = false;
         }
 
-        updateJump(player, jumpPressed, deltaTime, groundY);
+        // Gestion du saut et de la gravité
+        updateJump(player, jumpPressed, jumpHeld, deltaTime, groundY);
 
-        // Pendant la montée, le slime traverse les plateformes.
+        // Pendant la montée, le slime traverse les plateformes
         if (player.velocityY < 0.0f)
         {
             return;
         }
 
         const float currentFeetY = player.bounds.y + player.bounds.h;
+
         float landingY = groundY;
         bool landedOnPlatform = false;
 
+        // Recherche de la plateforme sur laquelle atterrir
         for (const Platform& platform : platforms)
         {
             const SDL_FRect& p = platform.bounds;
+
             const bool overlapsX =
                 player.bounds.x < p.x + p.w &&
                 player.bounds.x + player.bounds.w > p.x;
 
-            // Les pieds étaient au-dessus et viennent d'atteindre le dessus.
-            if (overlapsX && previousFeetY <= p.y + tolerance &&
-                currentFeetY >= p.y && p.y < landingY)
+            if (overlapsX &&
+                previousFeetY <= p.y + tolerance &&
+                currentFeetY >= p.y &&
+                p.y < landingY)
             {
                 landingY = p.y;
                 landedOnPlatform = true;
             }
         }
 
+        // Atterrissage sur la plateforme
         if (landedOnPlatform)
         {
             player.bounds.y = landingY - player.bounds.h;
             player.velocityY = 0.0f;
             player.isGrounded = true;
+            player.jumpHoldTimer = 0.0f;
         }
     }
 
@@ -183,9 +195,10 @@ namespace
         {
             float direction = 0.0f;
             bool jumpPressed = false;
+			bool jumpHeld = false;
             bool shootPressed = false;
 
-            if (!readInput(direction, jumpPressed, shootPressed))
+            if (!readInput(direction, jumpPressed, jumpHeld, shootPressed))
             {
                 break;
             }
@@ -206,7 +219,15 @@ namespace
             }
 
             movePlayer(player, direction, deltaTime, static_cast<float>(width));
-            updatePlayerOnPlatforms(player, jumpPressed, deltaTime, ground.y, platforms);
+
+            updatePlayerOnPlatforms(
+                player,
+                jumpPressed,
+                jumpHeld,
+                deltaTime,
+                ground.y,
+                platforms
+            );
 
             // La caméra suit le centre du slime. Les deux bords sont en coordonnées du niveau.
             const double cameraX = player.bounds.x + player.bounds.w / 2.0 - width / 2.0;

@@ -44,7 +44,7 @@ namespace
             currentTexture = textures.jump;
 
             // Cette vitesse correspond à l'impulsion de saut dans Player.cpp.
-            constexpr float jumpSpeed = 500.0f;
+			constexpr float jumpSpeed = playerJumpSpeed;
             const float progress = std::clamp(
                 (player.velocityY + jumpSpeed) / (2.0f * jumpSpeed),
                 0.0f, 1.0f
