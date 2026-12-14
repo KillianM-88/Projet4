@@ -42,7 +42,7 @@ SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path);
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground);
 bool loadPlatformTexture(SDL_Renderer* renderer, Platform& platform);
-bool loadEnemyTexture(SDL_Renderer* renderer, Enemy& enemy);
+bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures);
 
 void drawHud(SDL_Renderer* renderer, const Player& player);
 
@@ -55,5 +55,6 @@ void drawScene(
     const std::vector<Projectile>& projectiles,
     float direction,
     const SlimeTextures& textures,
+    const EnemyTextures& enemyTextures,
     const std::array<Layer, 5>& plans,
     double cameraX);

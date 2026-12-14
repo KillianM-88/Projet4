@@ -9,7 +9,6 @@ enum class EnemySpecies
 
 struct Enemy
 {
-	SDL_Texture* texture = nullptr;
 	SDL_FRect bounds{};
 	float velocityX = -120.0f;
 	int health = 3;

@@ -97,9 +97,9 @@ namespace
 
 		SDL_FRect destination{
 			enemy.bounds.x - static_cast<float>(cameraX),
-			enemy.bounds.y + enemy.bounds.h - cellSize,
-			cellSize,
-			cellSize
+			enemy.bounds.y + enemy.bounds.h - cellSize*2.0f,
+			cellSize*2.0f,
+			cellSize * 2.0f
 		};
 
         drawSprite(renderer, batTexture, cellSize, col, row, destination);
@@ -168,10 +168,10 @@ void drawScene(
     const Ground& ground,
     const Player& player,
     const Enemy& enemy,
-    const EnemyTextures& enemyTextures,
     const std::vector<Projectile>& projectiles,
     float direction,
     const SlimeTextures& textures,
+    const EnemyTextures& enemyTextures,
     const std::array<Layer, 5>& layers,
     double cameraX)
 
@@ -199,16 +199,7 @@ void drawScene(
         }
     }
  
-
-    SDL_FRect enemyScreen = enemy.bounds;
-    enemyScreen.x -= static_cast<float>(cameraX);
-
-	if (enemy.isAlive)
-	{
-		SDL_SetRenderDrawColor(renderer, 220, 70, 70, 255);
-		SDL_RenderFillRect(renderer, &enemyScreen);
-	}
-   
+	drawEnemy(renderer, enemy, enemyTextures, cameraX);
 
     SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);
     for (const Projectile& projectile : projectiles)

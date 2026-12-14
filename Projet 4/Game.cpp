@@ -60,7 +60,7 @@ namespace
         return true;
     }
 
-    void play(SDL_Renderer* renderer, const SlimeTextures& textures)
+    void play(SDL_Renderer* renderer, const SlimeTextures& textures, const EnemyTextures& enemyTextures)
     {
 		Ground ground{};
         ground.bounds = {0.0f, height - ground.height, static_cast<float>(width), ground.height};
@@ -71,8 +71,8 @@ namespace
         player.isGrounded = true;
         
         Enemy enemy{};
-        enemy.bounds = { 700.0f, ground.bounds.y - 32.0f, 32.0f, 32.0f };
-		loadEnemyTexture(renderer, enemy);
+        enemy.bounds = { 700.0f, ground.bounds.y - 70.0f, 64.0f, 64.0f };
+	
 
         // Les 5 couches du parallax, avec leur vitesse de défilement
         std::array<Layer, 5> layers{ {
@@ -222,7 +222,7 @@ namespace
 
             cameraX = player.bounds.x + (player.bounds.w / 2.0f) - (static_cast<float>(width) / 2.0f);
             drawScene(renderer, ground, player, enemy, projectiles,
-                direction, textures, layers, cameraX);
+                direction, textures, enemyTextures, layers, cameraX);
       
 
             SDL_Delay(16);
@@ -250,16 +250,18 @@ int Game::run()
     }
 
     SlimeTextures textures;
+	EnemyTextures enemyTextures;
     const bool loaded = loadSlimeTextures(renderer, textures);
+	const bool enemyLoaded = loadEnemyTextures(renderer, enemyTextures);
 
-    if (loaded)
+    if (loaded && enemyLoaded)
     {
-        play(renderer, textures);
+        play(renderer, textures, enemyTextures);
     }
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
-    return loaded ? 0 : 1;
+    return loaded && enemyLoaded ? 0 : 1;
 }
