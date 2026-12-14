@@ -111,6 +111,10 @@ namespace
         constexpr float cellSize = 32.0f;
 
         int row = 3;
+		if (enemy.velocityX > 0.0f)
+		{
+			row = 1;
+		}
         int col = static_cast<int>((SDL_GetTicks() / 120) % 4);
 
         SDL_FRect destination{

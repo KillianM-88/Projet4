@@ -118,7 +118,7 @@ namespace
             return;
         }
 
-        const float currentFeetY =
+        const float currentFeetY = 
             player.bounds.y + player.bounds.h;
 
         float landingY = groundY;
