@@ -230,7 +230,11 @@ namespace
         std::vector<Projectile> projectiles;
         std::vector<Projectile> enemyProjectiles;
 
+
         Uint64 previousTicks = SDL_GetTicksNS();
+
+		GameState gameState = GameState::MAINMENU;
+		int menuIndex = 0;
 
         while (true)
         {
@@ -246,6 +250,367 @@ namespace
                 break;
             }
 
+            switch (gameState)
+            {
+			case GameState::MAINMENU:
+				break;
+
+			case GameState::CONTROLS:
+            {
+
+
+
+                break;
+            }
+				
+
+			case GameState::PLAYING:
+            {
+            case GameState::CONTROLS:
+            {
+                // Gestion du temps d'invincibilité
+                if (player.invincibilityTimer > 0.0f)
+                {
+                    player.invincibilityTimer -= deltaTime;
+                }
+
+                // Mémorisation de la direction du joueur
+                if (direction != 0.0f)
+                {
+                    player.facingX = direction;
+                }
+
+                // Déplacement horizontal du joueur
+                movePlayer(
+                    player,
+                    direction,
+                    deltaTime,
+                    static_cast<float>(width)
+                );
+
+                // Gestion du saut et des plateformes
+                updatePlayerOnPlatforms(
+                    player,
+                    jumpPressed,
+                    jumpHeld,
+                    deltaTime,
+                    ground.bounds.y,
+                    platforms
+                );
+
+                // Centrage de la caméra sur le joueur
+                const double cameraX =
+                    player.bounds.x + player.bounds.w / 2.0
+                    - width / 2.0;
+
+                const float cameraRight =
+                    static_cast<float>(cameraX + width);
+
+                // Apparition des ennemis selon le défilement de la caméra
+                while (nextSpawnIndex < spawns.size() &&
+                    cameraRight >= spawns[nextSpawnIndex].distance)
+                {
+                    const EnemySpawn& spawn = spawns[nextSpawnIndex];
+
+                    ++nextSpawnIndex;
+
+                    // Recherche de la plateforme associée à l'ennemi
+                    const Platform* support = nullptr;
+
+                    for (const Platform& platform : platforms)
+                    {
+                        if (platform.id == spawn.platformId)
+                        {
+                            support = &platform;
+                            break;
+                        }
+                    }
+
+                    if (support == nullptr)
+                    {
+                        SDL_Log("Unknown platform: %s",
+                            spawn.platformId.c_str());
+
+                        continue;
+                    }
+
+                    // Taille adaptée au sprite de la chauve-souris
+                    constexpr float enemySize = 64.0f;
+
+                    const SDL_FRect& p = support->bounds;
+
+                    if (p.w < enemySize)
+                    {
+                        SDL_Log("Platform too narrow for enemy: %s",
+                            support->id.c_str());
+
+                        continue;
+                    }
+
+                    // Création de l'ennemi
+                    Enemy newEnemy{};
+
+                    newEnemy.type = spawn.type;
+                    newEnemy.species = EnemySpecies::Bat;
+
+                    // Limites de déplacement sur la plateforme
+                    newEnemy.patrolLeft = p.x;
+                    newEnemy.patrolRight = p.x + p.w - enemySize;
+                    newEnemy.patrolsPlatform = true;
+
+                    // Position d'apparition de l'ennemi
+                    const float spawnX = std::clamp(
+                        cameraRight,
+                        newEnemy.patrolLeft,
+                        newEnemy.patrolRight
+                    );
+
+                    newEnemy.bounds = {
+                        spawnX,
+                        p.y - enemySize,
+                        enemySize,
+                        enemySize
+                    };
+
+                    // Évite que l'ennemi oscillant traverse sa plateforme
+                    if (newEnemy.type == EnemyType::Oscillating)
+                    {
+                        newEnemy.bounds.y -= 50.0f;
+                    }
+
+                    newEnemy.startY = newEnemy.bounds.y;
+
+                    enemies.push_back(newEnemy);
+
+                    SDL_Log("Spawn triggered at %d", spawn.distance);
+                }
+
+                // Mise à jour de tous les ennemis
+                for (Enemy& enemy : enemies)
+                {
+                    if (enemy.isAlive)
+                    {
+                        updateEnemy(
+                            enemy,
+                            deltaTime,
+                            player.bounds,
+                            enemyProjectiles
+                        );
+
+                        // Patrouille entre les deux bords de la plateforme
+                        if (enemy.patrolsPlatform)
+                        {
+                            if (enemy.velocityX < 0.0f &&
+                                enemy.bounds.x <= enemy.patrolLeft)
+                            {
+                                enemy.bounds.x = enemy.patrolLeft;
+                                enemy.velocityX = -enemy.velocityX;
+                            }
+                            else if (enemy.velocityX > 0.0f &&
+                                enemy.bounds.x >= enemy.patrolRight)
+                            {
+                                enemy.bounds.x = enemy.patrolRight;
+                                enemy.velocityX = -enemy.velocityX;
+                            }
+                        }
+                    }
+                }
+
+                // Mise à jour des projectiles ennemis
+                for (auto it = enemyProjectiles.begin();
+                    it != enemyProjectiles.end(); )
+                {
+                    updateProjectile(*it, deltaTime);
+
+                    // Collision entre un projectile ennemi et le joueur
+                    if (SDL_HasRectIntersectionFloat(
+                        &it->bounds, &player.bounds))
+                    {
+                        if (player.health > 0 &&
+                            player.invincibilityTimer <= 0.0f)
+                        {
+                            --player.health;
+
+                            player.invincibilityTimer = 1.0f;
+
+                            SDL_Log("Player health: %d", player.health);
+                        }
+
+                        it = enemyProjectiles.erase(it);
+                    }
+                    else
+                    {
+                        ++it;
+                    }
+                }
+
+                // Création d'un projectile du joueur
+                if (shootPressed)
+                {
+                    constexpr float shotSize = 8.0f;
+                    constexpr float shotSpeed = 320.0f;
+
+                    const bool* keyboard = SDL_GetKeyboardState(nullptr);
+
+                    float aimY = 0.0f;
+
+                    // Gestion des tirs en diagonale
+                    if (keyboard[SDL_SCANCODE_UP])
+                    {
+                        aimY = -1.0f;
+                    }
+                    else if (keyboard[SDL_SCANCODE_DOWN])
+                    {
+                        aimY = 1.0f;
+                    }
+
+                    // Le tir part du côté où regarde le joueur
+                    float startX = player.bounds.x + player.bounds.w;
+
+                    if (player.facingX < 0.0f)
+                    {
+                        startX = player.bounds.x - shotSize;
+                    }
+
+                    const float startY =
+                        player.bounds.y +
+                        (player.bounds.h - shotSize) / 2.0f;
+
+                    // Conservation de la vitesse en diagonale
+                    float axisSpeed = shotSpeed;
+
+                    if (aimY != 0.0f)
+                    {
+                        axisSpeed *= 0.70710678f;
+                    }
+
+                    Projectile projectile{};
+
+                    projectile.bounds = {
+                        startX,
+                        startY,
+                        shotSize,
+                        shotSize
+                    };
+
+                    projectile.velocityX = player.facingX * axisSpeed;
+                    projectile.velocityY = aimY * axisSpeed;
+
+                    projectiles.push_back(projectile);
+                }
+
+                // Mise à jour des projectiles du joueur
+                for (auto it = projectiles.begin();
+                    it != projectiles.end(); )
+                {
+                    updateProjectile(*it, deltaTime);
+
+                    // Rebond du projectile sur le sol
+                    if (it->velocityY > 0.0f &&
+                        it->bounds.y + it->bounds.h >= ground.bounds.y)
+                    {
+                        it->bounds.y = ground.bounds.y - it->bounds.h;
+                        it->velocityY = -it->velocityY;
+                    }
+
+                    bool hitEnemy = false;
+
+                    // Collision entre un projectile et les ennemis
+                    for (Enemy& enemy : enemies)
+                    {
+                        if (enemy.isAlive &&
+                            SDL_HasRectIntersectionFloat(
+                                &it->bounds, &enemy.bounds))
+                        {
+                            --enemy.health;
+
+                            enemy.isAlive = enemy.health > 0;
+
+                            // Ajout du score après la mort d'un ennemi
+                            if (!enemy.isAlive)
+                            {
+                                player.score += 100;
+
+                                SDL_Log("Score: %d", player.score);
+                            }
+
+                            hitEnemy = true;
+
+                            // Un projectile ne touche qu'un seul ennemi
+                            break;
+                        }
+                    }
+
+                    // Suppression du projectile après collision
+                    if (hitEnemy)
+                    {
+                        it = projectiles.erase(it);
+                    }
+                    else
+                    {
+                        ++it;
+                    }
+                }
+
+                // Collision directe entre le joueur et les ennemis
+                if (player.health > 0 &&
+                    player.invincibilityTimer <= 0.0f)
+                {
+                    for (const Enemy& enemy : enemies)
+                    {
+                        if (enemy.isAlive &&
+                            SDL_HasRectIntersectionFloat(
+                                &player.bounds, &enemy.bounds))
+                        {
+                            --player.health;
+
+                            player.invincibilityTimer = 1.0f;
+
+                            SDL_Log("Player health: %d", player.health);
+
+                            break;
+                        }
+                    }
+                }
+
+                // Arrêt du jeu lorsque le joueur meurt
+                if (player.health <= 0)
+                {
+					gameState = GameState::GAME_OVER;
+                    break;
+                }
+
+                // Affichage de toute la scène
+                drawScene(
+                    renderer,
+                    ground,
+                    platforms,
+                    player,
+                    enemies,
+                    projectiles,
+                    enemyProjectiles,
+                    direction,
+                    textures,
+                    enemyTextures,
+                    layers,
+                    cameraX
+                );
+
+
+                break;            
+            }
+				
+
+			case GameState::PAUSED:
+				break;
+
+			case GameState::GAME_OVER:
+				break;
+
+			case GameState::VICTORY:
+				break;
+            }
+
             // Calcul du temps entre deux images
             const Uint64 currentTicks = SDL_GetTicksNS();
 
@@ -255,332 +620,7 @@ namespace
 
             previousTicks = currentTicks;
 
-            // Gestion du temps d'invincibilité
-            if (player.invincibilityTimer > 0.0f)
-            {
-                player.invincibilityTimer -= deltaTime;
-            }
-
-            // Mémorisation de la direction du joueur
-            if (direction != 0.0f)
-            {
-                player.facingX = direction;
-            }
-
-            // Déplacement horizontal du joueur
-            movePlayer(
-                player,
-                direction,
-                deltaTime,
-                static_cast<float>(width)
-            );
-
-            // Gestion du saut et des plateformes
-            updatePlayerOnPlatforms(
-                player,
-                jumpPressed,
-                jumpHeld,
-                deltaTime,
-                ground.bounds.y,
-                platforms
-            );
-
-            // Centrage de la caméra sur le joueur
-            const double cameraX =
-                player.bounds.x + player.bounds.w / 2.0
-                - width / 2.0;
-
-            const float cameraRight =
-                static_cast<float>(cameraX + width);
-
-            // Apparition des ennemis selon le défilement de la caméra
-            while (nextSpawnIndex < spawns.size() &&
-                cameraRight >= spawns[nextSpawnIndex].distance)
-            {
-                const EnemySpawn& spawn = spawns[nextSpawnIndex];
-
-                ++nextSpawnIndex;
-
-                // Recherche de la plateforme associée à l'ennemi
-                const Platform* support = nullptr;
-
-                for (const Platform& platform : platforms)
-                {
-                    if (platform.id == spawn.platformId)
-                    {
-                        support = &platform;
-                        break;
-                    }
-                }
-
-                if (support == nullptr)
-                {
-                    SDL_Log("Unknown platform: %s",
-                        spawn.platformId.c_str());
-
-                    continue;
-                }
-
-                // Taille adaptée au sprite de la chauve-souris
-                constexpr float enemySize = 64.0f;
-
-                const SDL_FRect& p = support->bounds;
-
-                if (p.w < enemySize)
-                {
-                    SDL_Log("Platform too narrow for enemy: %s",
-                        support->id.c_str());
-
-                    continue;
-                }
-
-                // Création de l'ennemi
-                Enemy newEnemy{};
-
-                newEnemy.type = spawn.type;
-                newEnemy.species = EnemySpecies::Bat;
-
-                // Limites de déplacement sur la plateforme
-                newEnemy.patrolLeft = p.x;
-                newEnemy.patrolRight = p.x + p.w - enemySize;
-                newEnemy.patrolsPlatform = true;
-
-                // Position d'apparition de l'ennemi
-                const float spawnX = std::clamp(
-                    cameraRight,
-                    newEnemy.patrolLeft,
-                    newEnemy.patrolRight
-                );
-
-                newEnemy.bounds = {
-                    spawnX,
-                    p.y - enemySize,
-                    enemySize,
-                    enemySize
-                };
-
-                // Évite que l'ennemi oscillant traverse sa plateforme
-                if (newEnemy.type == EnemyType::Oscillating)
-                {
-                    newEnemy.bounds.y -= 50.0f;
-                }
-
-                newEnemy.startY = newEnemy.bounds.y;
-
-                enemies.push_back(newEnemy);
-
-                SDL_Log("Spawn triggered at %d", spawn.distance);
-            }
-
-            // Mise à jour de tous les ennemis
-            for (Enemy& enemy : enemies)
-            {
-                if (enemy.isAlive)
-                {
-                    updateEnemy(
-                        enemy,
-                        deltaTime,
-                        player.bounds,
-                        enemyProjectiles
-                    );
-
-                    // Patrouille entre les deux bords de la plateforme
-                    if (enemy.patrolsPlatform)
-                    {
-                        if (enemy.velocityX < 0.0f &&
-                            enemy.bounds.x <= enemy.patrolLeft)
-                        {
-                            enemy.bounds.x = enemy.patrolLeft;
-                            enemy.velocityX = -enemy.velocityX;
-                        }
-                        else if (enemy.velocityX > 0.0f &&
-                            enemy.bounds.x >= enemy.patrolRight)
-                        {
-                            enemy.bounds.x = enemy.patrolRight;
-                            enemy.velocityX = -enemy.velocityX;
-                        }
-                    }
-                }
-            }
-
-            // Mise à jour des projectiles ennemis
-            for (auto it = enemyProjectiles.begin();
-                it != enemyProjectiles.end(); )
-            {
-                updateProjectile(*it, deltaTime);
-
-                // Collision entre un projectile ennemi et le joueur
-                if (SDL_HasRectIntersectionFloat(
-                    &it->bounds, &player.bounds))
-                {
-                    if (player.health > 0 &&
-                        player.invincibilityTimer <= 0.0f)
-                    {
-                        --player.health;
-
-                        player.invincibilityTimer = 1.0f;
-
-                        SDL_Log("Player health: %d", player.health);
-                    }
-
-                    it = enemyProjectiles.erase(it);
-                }
-                else
-                {
-                    ++it;
-                }
-            }
-
-            // Création d'un projectile du joueur
-            if (shootPressed)
-            {
-                constexpr float shotSize = 8.0f;
-                constexpr float shotSpeed = 320.0f;
-
-                const bool* keyboard = SDL_GetKeyboardState(nullptr);
-
-                float aimY = 0.0f;
-
-                // Gestion des tirs en diagonale
-                if (keyboard[SDL_SCANCODE_UP])
-                {
-                    aimY = -1.0f;
-                }
-                else if (keyboard[SDL_SCANCODE_DOWN])
-                {
-                    aimY = 1.0f;
-                }
-
-                // Le tir part du côté où regarde le joueur
-                float startX = player.bounds.x + player.bounds.w;
-
-                if (player.facingX < 0.0f)
-                {
-                    startX = player.bounds.x - shotSize;
-                }
-
-                const float startY =
-                    player.bounds.y +
-                    (player.bounds.h - shotSize) / 2.0f;
-
-                // Conservation de la vitesse en diagonale
-                float axisSpeed = shotSpeed;
-
-                if (aimY != 0.0f)
-                {
-                    axisSpeed *= 0.70710678f;
-                }
-
-                Projectile projectile{};
-
-                projectile.bounds = {
-                    startX,
-                    startY,
-                    shotSize,
-                    shotSize
-                };
-
-                projectile.velocityX = player.facingX * axisSpeed;
-                projectile.velocityY = aimY * axisSpeed;
-
-                projectiles.push_back(projectile);
-            }
-
-            // Mise à jour des projectiles du joueur
-            for (auto it = projectiles.begin();
-                it != projectiles.end(); )
-            {
-                updateProjectile(*it, deltaTime);
-
-                // Rebond du projectile sur le sol
-                if (it->velocityY > 0.0f &&
-                    it->bounds.y + it->bounds.h >= ground.bounds.y)
-                {
-                    it->bounds.y = ground.bounds.y - it->bounds.h;
-                    it->velocityY = -it->velocityY;
-                }
-
-                bool hitEnemy = false;
-
-                // Collision entre un projectile et les ennemis
-                for (Enemy& enemy : enemies)
-                {
-                    if (enemy.isAlive &&
-                        SDL_HasRectIntersectionFloat(
-                            &it->bounds, &enemy.bounds))
-                    {
-                        --enemy.health;
-
-                        enemy.isAlive = enemy.health > 0;
-
-                        // Ajout du score après la mort d'un ennemi
-                        if (!enemy.isAlive)
-                        {
-                            player.score += 100;
-
-                            SDL_Log("Score: %d", player.score);
-                        }
-
-                        hitEnemy = true;
-
-                        // Un projectile ne touche qu'un seul ennemi
-                        break;
-                    }
-                }
-
-                // Suppression du projectile après collision
-                if (hitEnemy)
-                {
-                    it = projectiles.erase(it);
-                }
-                else
-                {
-                    ++it;
-                }
-            }
-
-            // Collision directe entre le joueur et les ennemis
-            if (player.health > 0 &&
-                player.invincibilityTimer <= 0.0f)
-            {
-                for (const Enemy& enemy : enemies)
-                {
-                    if (enemy.isAlive &&
-                        SDL_HasRectIntersectionFloat(
-                            &player.bounds, &enemy.bounds))
-                    {
-                        --player.health;
-
-                        player.invincibilityTimer = 1.0f;
-
-                        SDL_Log("Player health: %d", player.health);
-
-                        break;
-                    }
-                }
-            }
-
-            // Arrêt du jeu lorsque le joueur meurt
-            if (player.health <= 0)
-            {
-                break;
-            }
-
-            // Affichage de toute la scène
-            drawScene(
-                renderer,
-                ground,
-                platforms,
-                player,
-                enemies,
-                projectiles,
-                enemyProjectiles,
-                direction,
-                textures,
-                enemyTextures,
-                layers,
-                cameraX
-            );
+           
 
             SDL_Delay(16);
         }
