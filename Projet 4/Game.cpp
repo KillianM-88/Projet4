@@ -178,7 +178,7 @@ namespace
         Player player{};
 
         player.bounds = {
-            100.0f,
+            0.0f,
             ground.bounds.y - 32.0f,
             40.0f,
             32.0f
@@ -294,8 +294,8 @@ namespace
 
             // Centrage de la caméra sur le joueur
             const double cameraX =
-                player.bounds.x + player.bounds.w / 2.0
-                - width / 2.0;
+                std::max(0.0, player.bounds.x + player.bounds.w / 2.0
+                - width / 2.0);
 
             const float cameraRight =
                 static_cast<float>(cameraX + width);
@@ -333,7 +333,16 @@ namespace
 
                 const SDL_FRect& p = support->bounds;
 
-                if (p.w < enemySize)
+                // Création de l'ennemi
+                Enemy newEnemy{};
+
+                newEnemy.type = spawn.type;
+                newEnemy.species = EnemySpecies::Bat;
+
+                constexpr float width_rect = 36.0f;
+                constexpr float height_rect = 28.0f;
+
+                if (p.w < width_rect)
                 {
                     SDL_Log("Platform too narrow for enemy: %s",
                         support->id.c_str());
@@ -341,15 +350,9 @@ namespace
                     continue;
                 }
 
-                // Création de l'ennemi
-                Enemy newEnemy{};
-
-                newEnemy.type = spawn.type;
-                newEnemy.species = EnemySpecies::Bat;
-
                 // Limites de déplacement sur la plateforme
                 newEnemy.patrolLeft = p.x;
-                newEnemy.patrolRight = p.x + p.w - enemySize;
+                newEnemy.patrolRight = p.x + p.w - width_rect;
                 newEnemy.patrolsPlatform = true;
 
                 // Position d'apparition de l'ennemi
@@ -361,9 +364,9 @@ namespace
 
                 newEnemy.bounds = {
                     spawnX,
-                    p.y - enemySize,
-                    enemySize,
-                    enemySize
+                    p.y - height_rect,
+                    width_rect,
+                    height_rect
                 };
 
                 // Évite que l'ennemi oscillant traverse sa plateforme

@@ -7,6 +7,11 @@ void movePlayer(Player& player, float direction,
     constexpr float moveSpeed = 200.0f;
 
     player.bounds.x += direction * moveSpeed * deltaTime;
+
+	if (player.bounds.x < 0.0f)
+	{
+		player.bounds.x = 0.0f;
+	}
 }
 
 void updateJump(Player& player, bool jumpPressed,

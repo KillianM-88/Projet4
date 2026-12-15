@@ -118,11 +118,12 @@ namespace
 
         int col = static_cast<int>((SDL_GetTicks() / 120) % 4);
 
+		constexpr float drawSize = cellSize * 2.0f;
         SDL_FRect destination{
-            enemy.bounds.x - static_cast<float>(cameraX),
-            enemy.bounds.y + enemy.bounds.h - cellSize * 2.0f,
-            cellSize * 2.0f,
-            cellSize * 2.0f
+            enemy.bounds.x - static_cast<float>(cameraX) + (enemy.bounds.w - drawSize) / 2.0f,
+            enemy.bounds.y + (enemy.bounds.h - drawSize) / 2.0f,
+            drawSize,
+            drawSize
         };
 
         drawSprite(renderer, batTexture, cellSize,
@@ -295,6 +296,16 @@ void drawScene(
     for (const Enemy& enemy : enemies)
     {
         drawEnemy(renderer, enemy, enemyTextures, cameraX);
+    }
+
+    // DEBUG TEMPORAIRE : afficher les hitboxes en rouge
+    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    for (const Enemy& enemy : enemies)
+    {
+        if (!enemy.isAlive) continue;
+        SDL_FRect debugBox = enemy.bounds;
+        debugBox.x -= static_cast<float>(cameraX);
+        SDL_RenderRect(renderer, &debugBox);
     }
 
     // Affichage des projectiles du joueur
