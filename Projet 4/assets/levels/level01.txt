@@ -50,7 +50,7 @@ enemy.spawn = aimed 8300 6 platform_17;
 enemy.spawn = straight 8800 7 platform_18;
 
 # Escalier : distance de son pied, entree du pied, nombre de marches
-stairs.start = 10000 7;
+stairs.start = 7000 7;
 stairs.number = 7;
 
 # L'escalier se debloque apres les apparitions et la fin des ennemis actifs.

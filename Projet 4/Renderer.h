@@ -37,6 +37,8 @@ SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path);
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground);
 SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer);
+SDL_Texture* loadStairsTexture(SDL_Renderer* renderer);
+SDL_Texture* loadDoorTexture(SDL_Renderer* renderer);
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures);
 
 void drawHud(SDL_Renderer* renderer, const Player& player);

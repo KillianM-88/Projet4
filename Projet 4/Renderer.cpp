@@ -170,6 +170,18 @@ SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer)
 	return platformTexture;
 }
 
+SDL_Texture* loadStairsTexture(SDL_Renderer* renderer)
+{
+	SDL_Texture* stairsTexture = loadTexture(renderer, "assets/sprites/stairs.png");
+	return stairsTexture;
+}
+
+SDL_Texture* loadDoorTexture(SDL_Renderer* renderer)
+{
+	SDL_Texture* doorTexture = loadTexture(renderer, "assets/sprites/door.png");
+	return doorTexture;
+}
+
 // Chargement des textures des ennemis
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures)
 {

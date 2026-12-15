@@ -16,7 +16,7 @@ namespace
 {
     constexpr int width = 800;
     constexpr int height = 600;
-
+   
     // Gestion des entrées clavier
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed)
@@ -229,6 +229,28 @@ namespace
 
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
+
+        // Chargement des escaliers
+
+        std::vector<SDL_FRect> stairs;
+		constexpr float width_stairs = 64.0f;
+		constexpr float height_stairs = 32.0f;
+
+		stairs.push_back({ 400.0f, ground.bounds.y - height_stairs, width_stairs, height_stairs });
+        SDL_Texture* stairsTexture = loadStairsTexture(renderer);
+        if (!stairsTexture)
+        {
+            SDL_Log("Erreur de chargement de la texture des escaliers");
+            return;
+        }
+
+        // Chargement de la porte
+        SDL_Texture* doorTexture = loadDoorTexture(renderer);
+        if (!doorTexture)
+        {
+            SDL_Log("Erreur de chargement de la texture des portes");
+            return;
+        }
 
         // Initialisation des différents tableaux dynamiques
         std::size_t nextSpawnIndex = 0;
