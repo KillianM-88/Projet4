@@ -316,3 +316,122 @@ void drawScene(
 
     SDL_RenderPresent(renderer);
 }
+
+
+
+
+// Affichage du menu principal
+void drawMainMenu(SDL_Renderer* renderer, int menuIndex)
+{
+    // Couleur de fond du menu
+    SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
+    SDL_RenderClear(renderer);
+
+    // Affichage du titre du jeu
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_SetRenderScale(renderer, 4.0f, 4.0f);
+
+    SDL_RenderDebugText(renderer, 16.0f, 30.0f,
+        "SUPER SLIME ADVENTURE");
+
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+
+    // Affichage des trois options du menu
+    const char* options[3] = {
+        "Jouer",
+        "Commandes",
+        "Quitter"
+    };
+
+    SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        if (i == menuIndex)
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+        }
+        else
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        }
+
+        SDL_RenderDebugText(renderer, 100.0f,
+            85.0f + i * 20.0f, options[i]);
+    }
+
+    // Rétablissement de l'échelle normale
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+
+    // Présentation du rendu
+    SDL_RenderPresent(renderer);
+}
+
+void drawControls(SDL_Renderer* renderer)
+{
+    // Couleur de fond du menu
+    SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
+    SDL_RenderClear(renderer);
+    // Affichage du titre du menu
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_SetRenderScale(renderer, 4.0f, 4.0f);
+    SDL_RenderDebugText(renderer, 64.0f, 30.0f,
+        "COMMANDES");
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    // Affichage des commandes
+    const char* controls[6] = {
+        "Q / D : Deplacer le joueur",
+        "Z / SPACE : Sauter",
+        "F : Tirer un projectile",
+        "HAUT / BAS + F : Tir diagonal",
+        "Appuyez sur ECHAP pour revenir au menu"
+    };
+    SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+    for (int i = 0; i < 5; ++i)
+    {
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_RenderDebugText(renderer, 20.0f,
+            85.0f + i * 20.0f, controls[i]);
+    }
+    // Rétablissement de l'échelle normale
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    // Présentation du rendu
+    SDL_RenderPresent(renderer);
+}
+
+void drawPausedMenu(SDL_Renderer* renderer, int menuIndex)
+{
+	// Couleur de fond du menu
+	SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
+	SDL_RenderClear(renderer);
+	// Affichage du titre du menu
+	SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+	SDL_SetRenderScale(renderer, 4.0f, 4.0f);
+	SDL_RenderDebugText(renderer, 64.0f, 30.0f,
+		"PAUSE");
+	SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+	// Affichage des options du menu
+	const char* options[3] = {
+		"Reprendre",
+		"Commandes",
+		"Quitter la partie"
+	};
+	SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+	for (int i = 0; i < 3; ++i)
+	{
+		if (i == menuIndex)
+		{
+			SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+		}
+		else
+		{
+			SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+		}
+		SDL_RenderDebugText(renderer, 100.0f,
+			85.0f + i * 20.0f, options[i]);
+	}
+	// Rétablissement de l'échelle normale
+	SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+	// Présentation du rendu
+	SDL_RenderPresent(renderer);
+}

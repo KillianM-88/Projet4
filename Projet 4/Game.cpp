@@ -19,7 +19,9 @@ namespace
 
     // Gestion des entrées clavier
     bool readInput(float& direction, bool& jumpPressed,
-        bool& jumpHeld, bool& shootPressed)
+        bool& jumpHeld, bool& shootPressed,
+        GameState& gameState, int& menuIndex,
+        GameState& previousState)
     {
         SDL_Event event;
 
@@ -28,6 +30,116 @@ namespace
             if (event.type == SDL_EVENT_QUIT)
             {
                 return false;
+            }
+
+			if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
+			{
+                if (event.key.scancode == SDL_SCANCODE_ESCAPE)
+                {
+					if (gameState == GameState::MAINMENU)
+					{
+						return false;
+					}
+                    else if (gameState == GameState::CONTROLS)
+                    {
+						gameState = previousState;
+                    }
+					else if (gameState == GameState::PLAYING)
+					{
+						gameState = GameState::PAUSED;
+						menuIndex = 0;
+					}
+					else if (gameState == GameState::PAUSED)
+					{
+						gameState = GameState::PLAYING;
+					}
+                }
+			}
+
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
+            {
+                if (gameState == GameState::MAINMENU)
+                {
+                    if (event.key.scancode == SDL_SCANCODE_DOWN)
+                    {
+						++menuIndex;
+
+						if (menuIndex > 2)
+						{
+							menuIndex = 0;
+						}
+                    }
+
+					if (event.key.scancode == SDL_SCANCODE_UP)
+					{
+						--menuIndex;
+
+						if (menuIndex < 0)
+						{
+							menuIndex = 2;
+						}
+					}
+                    
+                    if (event.key.scancode == SDL_SCANCODE_RETURN)
+                    {
+                        if (menuIndex == 0)
+                        {
+                            gameState = GameState::PLAYING;
+                        }
+                        else if (menuIndex == 1)
+                        {
+							previousState = gameState;
+							gameState = GameState::CONTROLS;
+                        }
+                        else if (menuIndex == 2)
+                        {
+							return false;
+                        }
+                    }
+
+                }
+                else if (gameState == GameState::PAUSED)
+                {
+                    if (event.key.scancode == SDL_SCANCODE_DOWN)
+                    {
+                        ++menuIndex;
+
+                        if (menuIndex > 2)
+                        {
+                            menuIndex = 0;
+                        }
+                    }
+
+                    if (event.key.scancode == SDL_SCANCODE_UP)
+                    {
+                        --menuIndex;
+
+                        if (menuIndex < 0)
+                        {
+                            menuIndex = 2;
+                        }
+                    }
+
+                    if (event.key.scancode == SDL_SCANCODE_RETURN)
+                    {
+                        if (menuIndex == 0)
+                        {
+                            gameState = GameState::PLAYING;
+                        }
+                        else if (menuIndex == 1)
+                        {
+							previousState = gameState;
+							gameState = GameState::CONTROLS;
+						}
+						
+                        else if (menuIndex == 2)
+                        {
+							gameState = GameState::MAINMENU;
+							menuIndex = 0;
+                        }
+                    }
+                }
+
             }
 
             if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
@@ -234,6 +346,7 @@ namespace
         Uint64 previousTicks = SDL_GetTicksNS();
 
 		GameState gameState = GameState::MAINMENU;
+		GameState previousState = GameState::MAINMENU;
 		int menuIndex = 0;
 
         while (true)
@@ -244,29 +357,37 @@ namespace
             bool jumpHeld = false;
             bool shootPressed = false;
 
-            if (!readInput(direction, jumpPressed,
-                jumpHeld, shootPressed))
+            if (!readInput(direction, jumpPressed, jumpHeld,
+                shootPressed, gameState, menuIndex, previousState))
             {
                 break;
             }
+
+            // Calcul du temps entre deux images
+            const Uint64 currentTicks = SDL_GetTicksNS();
+
+            const float deltaTime =
+                static_cast<float>(currentTicks - previousTicks)
+                / 1'000'000'000.0f;
+
+            previousTicks = currentTicks;
 
             switch (gameState)
             {
-			case GameState::MAINMENU:
-				break;
-
-			case GameState::CONTROLS:
+            case GameState::MAINMENU:
             {
+				drawMainMenu(renderer, menuIndex);
+                break;
+                
+            }
 
-
-
+            case GameState::CONTROLS:
+            {
+				drawControls(renderer);
                 break;
             }
-				
 
-			case GameState::PLAYING:
-            {
-            case GameState::CONTROLS:
+            case GameState::PLAYING:
             {
                 // Gestion du temps d'invincibilité
                 if (player.invincibilityTimer > 0.0f)
@@ -573,10 +694,10 @@ namespace
                     }
                 }
 
-                // Arrêt du jeu lorsque le joueur meurt
+                // Passage à l'écran de défaite
                 if (player.health <= 0)
                 {
-					gameState = GameState::GAME_OVER;
+                    gameState = GameState::GAME_OVER;
                     break;
                 }
 
@@ -596,34 +717,28 @@ namespace
                     cameraX
                 );
 
-
-                break;            
-            }
-				
-
-			case GameState::PAUSED:
-				break;
-
-			case GameState::GAME_OVER:
-				break;
-
-			case GameState::VICTORY:
-				break;
-            }
-
-            // Calcul du temps entre deux images
-            const Uint64 currentTicks = SDL_GetTicksNS();
-
-            const float deltaTime =
-                static_cast<float>(currentTicks - previousTicks)
-                / 1'000'000'000.0f;
-
-            previousTicks = currentTicks;
-
-           
-
-            SDL_Delay(16);
+                break;
         }
+
+        case GameState::PAUSED:
+        {
+			drawPausedMenu(renderer, menuIndex);
+            break;
+        }
+
+        case GameState::GAME_OVER:
+        {
+            break;
+        }
+
+        case GameState::VICTORY:
+        {
+            break;
+        }
+    }
+
+    SDL_Delay(16);
+}
     }
 }
 
@@ -640,7 +755,7 @@ int Game::run()
     SDL_Renderer* renderer = nullptr;
 
     if (!SDL_CreateWindowAndRenderer(
-        "Super Slime Bros",
+        "Super Slime Adventure",
         width,
         height,
         0,

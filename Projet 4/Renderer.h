@@ -39,6 +39,10 @@ bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground);
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures);
 
 void drawHud(SDL_Renderer* renderer, const Player& player);
+void drawMainMenu(SDL_Renderer* renderer, int menuIndex);
+void drawControls(SDL_Renderer* renderer);
+void drawPausedMenu(SDL_Renderer* renderer, int menuIndex);
+
 
 // plans et cameraX ajoutés : le parallax est dessiné dans drawScene
 void drawScene(
