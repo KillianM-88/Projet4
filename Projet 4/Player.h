@@ -21,7 +21,7 @@ struct Player
 };
 
 void movePlayer(Player& player, float direction,
-    float deltaTime, float screenWidth);
+    float deltaTime, float levelendX);
 
 void updateJump(Player& player, bool jumpPressed,
     bool jumpHeld, float deltaTime, float groundY);

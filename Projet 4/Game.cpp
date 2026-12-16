@@ -16,7 +16,7 @@ namespace
 {
     constexpr int width = 800;
     constexpr int height = 600;
-
+   
     // Gestion des entrées clavier
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed,
@@ -281,7 +281,7 @@ namespace
             return;
         }
 
-        const float currentFeetY =
+        const float currentFeetY = 
             player.bounds.y + player.bounds.h;
 
         float landingY = groundY;
@@ -333,7 +333,7 @@ namespace
 		player = Player{};
 
 		player.bounds = {
-			100.0f,
+			0.0f,
 			ground.bounds.y - 32.0f,
 			40.0f,
 			32.0f
@@ -366,7 +366,7 @@ namespace
         Player player{};
 
         player.bounds = {
-            100.0f,
+            0.0f,
             ground.bounds.y - 32.0f,
             40.0f,
             32.0f
@@ -408,8 +408,32 @@ namespace
             return;
         }
 
+		SDL_Texture* platformTexture = loadPlatformTexture(renderer);
+		if (!platformTexture)
+		{
+			SDL_Log("Erreur de chargement de la texture des plateformes");
+			return;
+		}
+
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
+
+        // Chargement de la porte
+		float doorX = 0.0f;
+		if (!loadDoorX("assets/levels/level01.txt", doorX))
+		{
+			SDL_Log("Erreur de chargement de la porte");
+			return;
+		}
+        SDL_Texture* doorTexture = loadDoorTexture(renderer);
+        SDL_FRect doorBounds = { doorX, ground.bounds.y - 96.0f, 80.0f, 96.0f };
+		const float levelendX = doorBounds.x + doorBounds.w;
+
+        if (!doorTexture)
+        {
+            SDL_Log("Erreur de chargement de la texture des portes");
+            return;
+        }
 
         // Initialisation des différents tableaux dynamiques
         std::size_t nextSpawnIndex = 0;
@@ -496,7 +520,7 @@ namespace
                     player,
                     direction,
                     deltaTime,
-                    static_cast<float>(width)
+                    levelendX
                 );
 
                 // Gestion du saut et des plateformes
@@ -509,20 +533,26 @@ namespace
                     platforms
                 );
 
-                // Centrage de la caméra sur le joueur
-                const double cameraX =
-                    player.bounds.x + player.bounds.w / 2.0
-                    - width / 2.0;
+                // Centrage de la caméra avec les limites du niveau
+                const double cameraX = std::clamp(
+                    player.bounds.x + player.bounds.w / 2.0 - width / 2.0,
+                    0.0,
+                    std::max(0.0, static_cast<double>(levelendX - width))
+                );
 
+                // Bord droit de la caméra
                 const float cameraRight =
                     static_cast<float>(cameraX + width);
 
-                // Longueur temporaire du niveau
-                constexpr float levelLenght = 7000.0f;
+                // Longueur du niveau jusqu'à la porte
+                const float levelLength = std::max(
+                    1.0f,
+                    levelendX - player.bounds.w - 4.0f
+                );
 
                 // Calcul de la progression du joueur
                 float levelProgress = std::clamp(
-                    player.bounds.x / levelLenght,
+                    player.bounds.x / levelLength,
                     0.0f,
                     1.0f
                 );
@@ -555,12 +585,14 @@ namespace
                         continue;
                     }
 
-                    // Taille adaptée au sprite de la chauve-souris
-                    constexpr float enemySize = 64.0f;
+                    // Dimensions de la hitbox de la chauve-souris
+                    constexpr float enemyWidth = 36.0f;
+                    constexpr float enemyHeight = 28.0f;
 
                     const SDL_FRect& p = support->bounds;
 
-                    if (p.w < enemySize)
+                    // Vérification de la largeur de la plateforme
+                    if (p.w < enemyWidth)
                     {
                         SDL_Log("Platform too narrow for enemy: %s",
                             support->id.c_str());
@@ -576,7 +608,7 @@ namespace
 
                     // Limites de déplacement sur la plateforme
                     newEnemy.patrolLeft = p.x;
-                    newEnemy.patrolRight = p.x + p.w - enemySize;
+                    newEnemy.patrolRight = p.x + p.w - enemyWidth;
                     newEnemy.patrolsPlatform = true;
 
                     // Position d'apparition de l'ennemi
@@ -588,9 +620,9 @@ namespace
 
                     newEnemy.bounds = {
                         spawnX,
-                        p.y - enemySize,
-                        enemySize,
-                        enemySize
+                        p.y - enemyHeight,
+                        enemyWidth,
+                        enemyHeight
                     };
 
                     // Évite que l'ennemi oscillant traverse sa plateforme
@@ -599,8 +631,10 @@ namespace
                         newEnemy.bounds.y -= 50.0f;
                     }
 
+                    // Mémorisation de la hauteur initiale
                     newEnemy.startY = newEnemy.bounds.y;
 
+                    // Ajout de l'ennemi
                     enemies.push_back(newEnemy);
 
                     SDL_Log("Spawn triggered at %d", spawn.distance);
@@ -797,7 +831,19 @@ namespace
                 // Passage à l'écran de défaite
                 if (player.health <= 0)
                 {
+                    menuIndex = 0;
                     gameState = GameState::GAME_OVER;
+                    break;
+                }
+
+                // Vérification de l'arrivée du joueur à la porte
+                if (player.bounds.x + player.bounds.w >=
+                    levelendX - 4.0f && player.isGrounded)
+                {
+                    SDL_Log("Level completed!");
+
+                    menuIndex = 0;
+                    gameState = GameState::VICTORY;
                     break;
                 }
 
@@ -806,6 +852,9 @@ namespace
                     renderer,
                     ground,
                     platforms,
+                    platformTexture,
+                    doorBounds,
+                    doorTexture,
                     player,
                     enemies,
                     projectiles,
@@ -820,7 +869,7 @@ namespace
                 );
 
                 break;
-        }
+            }
 
         case GameState::PAUSED:
         {
