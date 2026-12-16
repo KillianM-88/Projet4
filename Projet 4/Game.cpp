@@ -1167,14 +1167,50 @@ namespace
                     break;
                 }
 
-                // Vérification de l'arrivée du joueur à la porte
-                if (player.bounds.x + player.bounds.w >=
-                    levelendX - 4.0f && player.isGrounded)
+                // Passage au niveau suivant
+                if (currentLevel == 1 &&
+                    player.bounds.x + player.bounds.w >= levelendX - 4.0f &&
+                    player.isGrounded)
                 {
-                    SDL_Log("Level completed!");
+                    currentLevel++;
 
-                    menuIndex = 0;
-                    gameState = GameState::VICTORY;
+                    // Chargement du nouveau niveau
+                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+                    {
+                        SDL_Log("Erreur de chargement du niveau %d", currentLevel);
+                        return;
+                    }
+
+                    // Suppression des ennemis et projectiles du niveau précédent
+                    enemies.clear();
+                    projectiles.clear();
+                    enemyProjectiles.clear();
+
+                    nextSpawnIndex = 0;
+
+                    // Repositionnement du joueur
+                    player.bounds.x = 0.0f;
+                    player.bounds.y = ground.bounds.y - player.bounds.h;
+
+                    // Réinitialisation du mouvement
+                    player.velocityY = 0.0f;
+                    player.isGrounded = true;
+                    player.jumpHoldTimer = 0.0f;
+                    player.facingX = 1.0f;
+
+                    // Protection temporaire
+                    player.invincibilityTimer = 1.0f;
+
+                    // Mise à jour de la dernière position sûre
+                    lastSafeX = player.bounds.x;
+                    lastSafeY = player.bounds.y;
+
+                    // Actualisation de la porte et des limites du niveau
+                    doorBounds.x = doorX;
+                    levelendX = doorBounds.x + doorBounds.w;
+
+                    SDL_Log("Level %d loaded!", currentLevel);
+
                     break;
                 }
 

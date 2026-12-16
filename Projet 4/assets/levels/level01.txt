@@ -26,27 +26,22 @@ platform = platform_14 6600 370 240 30;
 enemy.spawn = straight 850 0 ground;
 enemy.spawn = oscillating 950 1 platform_02;
 enemy.spawn = straight 1200 2 ground;
-
 enemy.spawn = straight 1710 3 ground;
 enemy.spawn = aimed 1850 4 platform_04;
 enemy.spawn = straight 2050 5 ground;
 enemy.spawn = oscillating 2250 6 platform_05;
-
 enemy.spawn = straight 2600 7 ground;
 enemy.spawn = straight 2900 0 ground;
 enemy.spawn = aimed 3200 1 platform_07;
 enemy.spawn = straight 3450 2 ground;
 enemy.spawn = straight 3800 3 ground;
-
 enemy.spawn = oscillating 4150 4 platform_09;
 enemy.spawn = straight 4350 5 ground;
 enemy.spawn = aimed 4600 6 platform_10;
-
 enemy.spawn = straight 5010 7 ground;
 enemy.spawn = straight 5200 0 ground;
 enemy.spawn = oscillating 5650 1 platform_12;
 enemy.spawn = straight 5850 2 ground;
-
 enemy.spawn = straight 6200 3 ground;
 enemy.spawn = aimed 6650 4 platform_14;
 enemy.spawn = straight 6850 5 ground;
@@ -69,3 +64,139 @@ door.x = 7000;
 # Condition de fin du niveau
 
 level.endWhen = playerReachesDoor;
+
+level.title = "The Dragon's Lair";
+level.scrollSpeed = 120;
+
+# ==========================================
+# ZONE 1 - LA CAVERNE
+# Position : 0 - 800
+# ==========================================
+
+platform = platform_01 250 430 180 30;
+platform = platform_02 550 320 180 30;
+
+# ==========================================
+# ZONE 2 - LES PREMIERES RUINES
+# Position : 800 - 1400
+# ==========================================
+
+platform = platform_03 850 420 180 30;
+platform = platform_04 1150 300 200 30;
+
+# ==========================================
+# ZONE 3 - LES RUINES ABANDONNEES
+# Position : 1400 - 2000
+# ==========================================
+
+platform = platform_05 1450 450 180 30;
+platform = platform_06 1700 340 200 30;
+platform = platform_07 1900 240 160 30;
+
+# ==========================================
+# ZONE 4 - ENTREE DU DONJON
+# Position : 2000 - 2600
+# ==========================================
+
+platform = platform_08 2150 430 180 30;
+platform = platform_09 2400 310 180 30;
+
+# ==========================================
+# ZONE 5 - LE DONJON
+# Position : 2600 - 4000
+# ==========================================
+
+platform = platform_10 2650 430 180 30;
+platform = platform_11 2900 320 200 30;
+platform = platform_12 3150 440 180 30;
+platform = platform_13 3400 300 180 30;
+platform = platform_14 3650 420 180 30;
+
+# ==========================================
+# ZONE 6 - ARENE DU DRAGON
+# Position : 4000 - 4800
+# ==========================================
+
+platform = arena_01 4060 420 160 30;
+platform = arena_02 4320 290 160 30;
+platform = arena_03 4580 420 160 30;
+
+# ==========================================
+# ENNEMIS
+# Type - Distance - Entree - Support
+# ==========================================
+
+# Caverne
+
+enemy.spawn = straight 800 7 ground;
+enemy.spawn = oscillating 800 3 platform_02;
+
+# Premieres ruines
+
+enemy.spawn = aimed 900 5 platform_03;
+enemy.spawn = straight 1100 7 ground;
+enemy.spawn = oscillating 1200 3 platform_04;
+
+# Ruines abandonnees
+
+enemy.spawn = straight 1450 7 ground;
+enemy.spawn = aimed 1500 5 platform_05;
+enemy.spawn = oscillating 1750 4 platform_06;
+enemy.spawn = aimed 1950 2 platform_07;
+
+# Entree du donjon
+
+enemy.spawn = straight 2150 7 ground;
+enemy.spawn = aimed 2200 5 platform_08;
+enemy.spawn = straight 2450 7 ground;
+enemy.spawn = oscillating 2450 3 platform_09;
+
+# Donjon
+
+enemy.spawn = aimed 2700 5 platform_10;
+enemy.spawn = straight 2800 7 ground;
+enemy.spawn = oscillating 2950 3 platform_11;
+enemy.spawn = straight 3150 7 ground;
+enemy.spawn = aimed 3200 5 platform_12;
+enemy.spawn = oscillating 3450 3 platform_13;
+enemy.spawn = straight 3650 7 ground;
+enemy.spawn = aimed 3700 5 platform_14;
+
+# ==========================================
+# TROUS
+# Position X - Largeur
+# ==========================================
+
+gap = 950 110;
+gap = 1300 120;
+gap = 1800 140;
+gap = 2250 130;
+gap = 2600 150;
+gap = 3000 120;
+gap = 3500 140;
+
+# ==========================================
+# TRANSITION VISUELLE
+# ==========================================
+
+dungeon.start = 800;
+dungeon.end = 2600;
+
+# ==========================================
+# ARENE DU BOSS
+# ==========================================
+
+arena.start = 4000;
+arena.end = 4800;
+
+boss.type = dragon;
+boss.health = 40;
+boss.phaseTwoHealth = 20;
+boss.spawnX = 4550;
+boss.spawnY = 180;
+
+# Limite temporaire du niveau
+door.x = 4720;
+
+# Condition de victoire
+level.endWhen = bossDefeated;
