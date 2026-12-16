@@ -24,6 +24,23 @@ bool parseEnemyType(const std::string& typeName, EnemyType& type)
     return true;
 }
 
+bool parseEnemySpecies(const std::string& speciesName, EnemySpecies& species)
+{
+	if (speciesName == "bat")
+	{
+		species = EnemySpecies::Bat;
+	}
+	else if (speciesName == "goblin")
+	{
+		species = EnemySpecies::Goblin;
+	}
+	else
+	{
+		return false;
+	}
+	return true;
+}
+
 void updateEnemy(Enemy& enemy, float deltaTime,
     const SDL_FRect& playerBounds,
     std::vector<Projectile>& enemyProjectiles)

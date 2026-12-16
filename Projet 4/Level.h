@@ -13,6 +13,7 @@ struct Platform
 struct EnemySpawn
 {
 	EnemyType type{};
+	EnemySpecies species = EnemySpecies::Bat;
 	int distance = 0;
 	int entry = 0;
 	std::string platformId;

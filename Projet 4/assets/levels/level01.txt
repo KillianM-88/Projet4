@@ -17,29 +17,30 @@ platform = platform_12 5600 340 220 30;
 platform = platform_13 6100 460 190 30;
 platform = platform_14 6600 370 240 30;
 
-# Ennemi : type distance vague support
-enemy.spawn = straight 850 0 ground;
-enemy.spawn = oscillating 950 1 platform_02;
-enemy.spawn = straight 1200 2 ground;
-enemy.spawn = straight 1550 3 ground;
-enemy.spawn = aimed 1850 4 platform_04;
-enemy.spawn = straight 2050 5 ground;
-enemy.spawn = oscillating 2250 6 platform_05;
-enemy.spawn = straight 2500 7 ground;
-enemy.spawn = straight 2900 0 ground;
-enemy.spawn = aimed 3200 1 platform_07;
-enemy.spawn = straight 3450 2 ground;
-enemy.spawn = straight 3800 3 ground;
-enemy.spawn = oscillating 4150 4 platform_09;
-enemy.spawn = straight 4350 5 ground;
-enemy.spawn = aimed 4600 6 platform_10;
-enemy.spawn = straight 4850 7 ground;
-enemy.spawn = straight 5200 0 ground;
-enemy.spawn = oscillating 5650 1 platform_12;
-enemy.spawn = straight 5850 2 ground;
-enemy.spawn = straight 6200 3 ground;
-enemy.spawn = aimed 6650 4 platform_14;
-enemy.spawn = straight 6850 5 ground;
+# Ennemi : espèce type distance vague support
+enemy.spawn = bat straight 350 0 platform_01;
+enemy.spawn = goblin straight 850 0 ground;
+enemy.spawn = bat oscillating 950 1 platform_02;
+enemy.spawn = goblin straight 1200 2 ground;
+enemy.spawn = goblin straight 1550 3 ground;
+enemy.spawn = bat aimed 1850 4 platform_04;
+enemy.spawn = goblin straight 2050 5 ground;
+enemy.spawn = bat oscillating 2250 6 platform_05;
+enemy.spawn = goblin straight 2500 7 ground;
+enemy.spawn = goblin straight 2900 0 ground;
+enemy.spawn = bat aimed 3200 1 platform_07;
+enemy.spawn = goblin straight 3450 2 ground;
+enemy.spawn = goblin straight 3800 3 ground;
+enemy.spawn = bat oscillating 4150 4 platform_09;
+enemy.spawn = goblin straight 4350 5 ground;
+enemy.spawn = bat aimed 4600 6 platform_10;
+enemy.spawn = goblin straight 4850 7 ground;
+enemy.spawn = goblin straight 5200 0 ground;
+enemy.spawn = bat oscillating 5650 1 platform_12;
+enemy.spawn = goblin straight 5850 2 ground;
+enemy.spawn = goblin straight 6200 3 ground;
+enemy.spawn = bat aimed 6650 4 platform_14;
+enemy.spawn = goblin straight 6850 5 ground;
 
 # Porte : distance de son pied, entree du pied
 door.x = 7000;

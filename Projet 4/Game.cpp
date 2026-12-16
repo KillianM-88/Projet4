@@ -603,9 +603,19 @@ namespace
                     }
 
                     // Dimensions de la hitbox
-                    constexpr float enemyWidth = 36.0f;
-                    constexpr float enemyHeight = 28.0f;
+                    float enemyWidth = 0.0f;
+                    float enemyHeight = 0.0f;
 
+					if (spawn.species == EnemySpecies::Bat)
+					{
+						enemyWidth = 36.0f;
+						enemyHeight = 28.0f;
+					}
+					else if (spawn.species == EnemySpecies::Goblin)
+					{
+						enemyWidth = 32.0f;
+						enemyHeight = 32.0f;
+					}
                     const SDL_FRect& p = *support;
 
                     // Vérification de la largeur du support
@@ -620,7 +630,7 @@ namespace
                     Enemy newEnemy{};
 
                     newEnemy.type = spawn.type;
-                    newEnemy.species = EnemySpecies::Bat;
+                    newEnemy.species = spawn.species;
 
                     // Limites de déplacement
                     newEnemy.patrolLeft = p.x;

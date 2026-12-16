@@ -136,6 +136,30 @@ namespace
             col, row, destination);
     }
 
+	void drawGoblin(SDL_Renderer* renderer, const Enemy& enemy,
+		SDL_Texture* goblinTexture, double cameraX)
+	{
+		constexpr float cellSize = 64.0f;
+		int row = 2;
+		if (enemy.velocityX > 0.0f)
+		{
+			row = 3;
+		}
+
+		int col = static_cast<int>((SDL_GetTicks() / 120) % 6);
+		constexpr float drawSize = cellSize * 2.0f;
+
+        SDL_FRect destination{
+            enemy.bounds.x - static_cast<float>(cameraX) + (enemy.bounds.w - drawSize) / 2.0f,
+            enemy.bounds.y + enemy.bounds.h - drawSize + 42.0f,
+            drawSize,
+            drawSize
+        };
+
+		drawSprite(renderer, goblinTexture, cellSize,
+			col, row, destination);
+	}
+
     // Affichage de l'ennemi selon son espèce
     void drawEnemy(SDL_Renderer* renderer, const Enemy& enemy,
         const EnemyTextures& enemyTextures, double cameraX)
@@ -149,6 +173,11 @@ namespace
         {
             drawBat(renderer, enemy, enemyTextures.bat, cameraX);
         }
+
+		else if (enemy.species == EnemySpecies::Goblin)
+		{
+			drawGoblin(renderer, enemy, enemyTextures.goblin, cameraX);
+		}
     }
 }
 
@@ -186,8 +215,9 @@ SDL_Texture* loadDoorTexture(SDL_Renderer* renderer)
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures)
 {
     textures.bat = loadTexture(renderer, "assets/sprites/bat.png");
+	textures.goblin = loadTexture(renderer, "assets/sprites/goblin.png");
 
-    return textures.bat != nullptr;
+    return textures.bat != nullptr && textures.goblin != nullptr;
 }
 
 // Affichage de la vie, du score et de la position

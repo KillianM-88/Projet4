@@ -31,14 +31,22 @@ bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
 
         char equals = '\0';
         std::string typeName;
+		std::string speciesName;
         EnemySpawn spawn{};
 
-        if (!(row >> equals >> typeName >> spawn.distance >> spawn.entry
+        if (!(row >> equals >> speciesName >> typeName >> spawn.distance >> spawn.entry
             >> spawn.platformId) || equals != '=')
         {
             SDL_Log("Invalid enemy.spawn at line %d", lineNumber);
             return false;
         }
+
+		if (!parseEnemySpecies(speciesName, spawn.species))
+		{
+			SDL_Log("Unknown enemy species '%s' at line %d",
+				speciesName.c_str(), lineNumber);
+			return false;
+		}
 
         if (!parseEnemyType(typeName, spawn.type))
         {

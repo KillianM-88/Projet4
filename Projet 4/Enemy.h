@@ -12,13 +12,14 @@ enum class EnemyType
     Aimed
 };
 
-bool parseEnemyType(const std::string& typeName, EnemyType& type);
-
 enum class EnemySpecies
 {
-	Bat,
-	Goblin
+    Bat,
+    Goblin
 };
+
+bool parseEnemyType(const std::string& typeName, EnemyType& type);
+bool parseEnemySpecies(const std::string& speciesName, EnemySpecies& species);
 
 struct Enemy
 {
