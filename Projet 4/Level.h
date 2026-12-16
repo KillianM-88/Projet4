@@ -31,3 +31,11 @@ bool loadGaps(
 	const std::string& path,
 	std::vector<Gap>& gaps
 	);
+
+bool loadLevel(
+	int currentLevel,
+	std::vector<EnemySpawn>& spawns,
+	std::vector<Platform>& platforms,
+	std::vector<Gap>& gaps,
+	float& doorX
+);

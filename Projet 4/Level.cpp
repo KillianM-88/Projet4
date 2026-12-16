@@ -183,3 +183,39 @@ bool loadGaps(const std::string& path, std::vector<Gap>& gaps)
     gaps.swap(loadedGaps);
     return true;
 }
+
+bool loadLevel(
+    int currentLevel,
+    std::vector<EnemySpawn>& spawns,
+    std::vector<Platform>& platforms,
+    std::vector<Gap>& gaps,
+    float& doorX)
+{
+    // Construction du chemin du niveau
+    const std::string levelPath =
+        "assets/levels/level0" +
+        std::to_string(currentLevel) +
+        ".txt";
+
+    // Chargement des ennemis
+    if (!loadEnemySpawns(levelPath, spawns))
+    {
+        return false;
+    }
+    // Chargement des plateformes
+    if (!loadPlatforms(levelPath, platforms))
+    {
+        return false;
+    }
+    // Chargement des trous
+    if (!loadGaps(levelPath, gaps))
+    {
+        return false;
+    }
+    // Chargement de la porte
+    if (!loadDoorX(levelPath, doorX))
+    {
+        return false;
+    }
+    return true;
+}

@@ -11,6 +11,7 @@
 #include <vector>
 #include <cmath>
 #include <algorithm>
+#include <string>
 
 namespace
 {
@@ -405,62 +406,63 @@ namespace
             return;
         }
 
-        // Chargement des apparitions des ennemis
-        std::vector<EnemySpawn> spawns;
+        // Numéro du niveau actuel
+        int currentLevel = 1;
 
-        if (!loadEnemySpawns("assets/levels/level01.txt", spawns))
+        // Données du niveau
+        std::vector<EnemySpawn> spawns;
+        std::vector<Platform> platforms;
+        std::vector<Gap> gaps;
+
+        float doorX = 0.0f;
+
+        // Chargement du niveau
+        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
         {
+            SDL_Log("Erreur de chargement du niveau %d", currentLevel);
             return;
         }
+
+        // Vérification du chargement
+        SDL_Log("Level loaded: %d", currentLevel);
 
         SDL_Log("Enemy spawns loaded: %d",
             static_cast<int>(spawns.size()));
 
-        // Chargement des plateformes
-        std::vector<Platform> platforms;
-
-        if (!loadPlatforms("assets/levels/level01.txt", platforms))
-        {
-            return;
-        }
-
-		SDL_Texture* platformTexture = loadPlatformTexture(renderer);
-		if (!platformTexture)
-		{
-			SDL_Log("Erreur de chargement de la texture des plateformes");
-			return;
-		}
-
-
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
 
-        std::vector<Gap> gaps;
+        SDL_Log("Gaps loaded: %d",
+            static_cast<int>(gaps.size()));
 
-        if (!loadGaps("assets/levels/level01.txt", gaps))
+        // Chargement de la texture des plateformes
+        SDL_Texture* platformTexture = loadPlatformTexture(renderer);
+
+        if (!platformTexture)
         {
+            SDL_Log("Erreur de chargement de la texture des plateformes");
             return;
         }
 
-        SDL_Log("Gaps loaded: %d", static_cast<int>(gaps.size()));
-
-
-        // Chargement de la porte
-		float doorX = 0.0f;
-		if (!loadDoorX("assets/levels/level01.txt", doorX))
-		{
-			SDL_Log("Erreur de chargement de la porte");
-			return;
-		}
+        // Chargement de la texture de la porte
         SDL_Texture* doorTexture = loadDoorTexture(renderer);
-        SDL_FRect doorBounds = { doorX, ground.bounds.y - 96.0f, 80.0f, 96.0f };
-		const float levelendX = doorBounds.x + doorBounds.w;
 
         if (!doorTexture)
         {
-            SDL_Log("Erreur de chargement de la texture des portes");
+            SDL_Log("Erreur de chargement de la texture de la porte");
             return;
         }
+
+        // Position et dimensions de la porte
+        SDL_FRect doorBounds = {
+            doorX,
+            ground.bounds.y - 96.0f,
+            80.0f,
+            96.0f
+        };
+
+        // Limite horizontale du niveau
+        float levelendX = doorBounds.x + doorBounds.w;
 
         // Initialisation des différents tableaux dynamiques
         std::size_t nextSpawnIndex = 0;
@@ -475,7 +477,7 @@ namespace
 		GameState gameState = GameState::MAINMENU;
 		GameState previousState = GameState::MAINMENU;
 		int menuIndex = 0;
-        int currentLevel = 1;
+        
 
         // Dernière position sûre du joueur
         float lastSafeX = player.bounds.x;
