@@ -663,7 +663,11 @@ namespace
                     // Recherche du support de l'ennemi
                     const SDL_FRect* support = nullptr;
 
-                    // Sol sur toute la longueur du niveau
+                    // Dimensions de la hitbox
+                    constexpr float enemyWidth = 36.0f;
+                    constexpr float enemyHeight = 28.0f;
+
+                    // Support de patrouille au sol
                     SDL_FRect groundSupport = {
                         0.0f,
                         ground.bounds.y,
@@ -674,6 +678,119 @@ namespace
                     // Apparition sur le sol
                     if (spawn.platformId == "ground")
                     {
+                        const float spawnPosition =
+                            static_cast<float>(spawn.distance);
+
+                        float leftLimit = 0.0f;
+                        float rightLimit = levelendX;
+
+                        bool validSpawn = true;
+
+                        // Recherche des trous à gauche et à droite
+                        for (const Gap& gap : gaps)
+                        {
+                            const float gapLeft = gap.x;
+                            const float gapRight = gap.x + gap.width;
+
+                            // Trou situé à gauche de l'ennemi
+                            if (gapRight <= spawnPosition)
+                            {
+                                leftLimit = std::max(leftLimit, gapRight);
+                            }
+                            // Trou situé à droite de l'ennemi
+                            else if (gapLeft > spawnPosition)
+                            {
+                                rightLimit = std::min(rightLimit, gapLeft);
+                            }
+                            // L'ennemi apparaît dans un trou
+                            else
+                            {
+                                validSpawn = false;
+                                break;
+                            }
+                        }
+
+                        // Empêche une apparition dans le vide
+                        if (!validSpawn)
+                        {
+                            SDL_Log("Enemy spawn inside gap at %d",
+                                spawn.distance);
+
+                            continue;
+                        }
+
+                        // Mémorisation des limites entre les trous
+                        const float segmentLeft = leftLimit;
+                        const float segmentRight = rightLimit;
+
+                        // Séparation des zones de patrouille
+                        // pour éviter la superposition des ennemis
+                        for (const EnemySpawn& other : spawns)
+                        {
+                            // Ignorer les ennemis sur les plateformes
+                            // et l'ennemi en cours de création
+                            if (other.platformId != "ground" ||
+                                &other == &spawn)
+                            {
+                                continue;
+                            }
+
+                            const float otherPosition =
+                                static_cast<float>(other.distance);
+
+                            // Ignorer les ennemis situés dans une autre zone
+                            if (otherPosition < segmentLeft ||
+                                otherPosition >= segmentRight)
+                            {
+                                continue;
+                            }
+
+                            // Empêcher deux apparitions identiques
+                            if (otherPosition == spawnPosition)
+                            {
+                                if (&other < &spawn)
+                                {
+                                    validSpawn = false;
+                                    break;
+                                }
+
+                                continue;
+                            }
+
+                            // Calcul du milieu entre les deux ennemis
+                            const float middle =
+                                (spawnPosition + otherPosition) / 2.0f;
+
+                            // Limitation de la patrouille à gauche
+                            if (otherPosition < spawnPosition)
+                            {
+                                leftLimit = std::max(
+                                    leftLimit,
+                                    middle + 4.0f
+                                );
+                            }
+                            // Limitation de la patrouille à droite
+                            else
+                            {
+                                rightLimit = std::min(
+                                    rightLimit,
+                                    middle - 4.0f
+                                );
+                            }
+                        }
+
+                        if (!validSpawn)
+                        {
+                            SDL_Log("Duplicate enemy spawn at %d",
+                                spawn.distance);
+
+                            continue;
+                        }
+
+                        // Création de la zone de patrouille au sol
+                        groundSupport.x = leftLimit;
+                        groundSupport.w = rightLimit - leftLimit;
+
                         support = &groundSupport;
                     }
                     else
@@ -694,12 +811,9 @@ namespace
                     {
                         SDL_Log("Unknown support: %s",
                             spawn.platformId.c_str());
+
                         continue;
                     }
-
-                    // Dimensions de la hitbox
-                    constexpr float enemyWidth = 36.0f;
-                    constexpr float enemyHeight = 28.0f;
 
                     const SDL_FRect& p = *support;
 
@@ -708,6 +822,7 @@ namespace
                     {
                         SDL_Log("Support too narrow: %s",
                             spawn.platformId.c_str());
+
                         continue;
                     }
 
@@ -755,6 +870,27 @@ namespace
                 {
                     if (enemy.isAlive)
                     {
+                        // Distance d'activation des ennemis
+                        constexpr float activationMargin = 200.0f;
+
+                        // Vérification de la proximité avec la caméra
+                        const bool nearCamera =
+                            enemy.bounds.x + enemy.bounds.w >=
+                            static_cast<float>(cameraX) - activationMargin &&
+                            enemy.bounds.x <=
+                            cameraRight + activationMargin &&
+                            enemy.bounds.y + enemy.bounds.h >=
+                            -activationMargin &&
+                            enemy.bounds.y <=
+                            static_cast<float>(height) + activationMargin;
+
+                        // Désactivation des tirs hors de la zone d'activation
+                        if (enemy.type == EnemyType::Aimed && !nearCamera)
+                        {
+                            enemy.shotCooldown = 1.0f;
+                            continue;
+                        }
+
                         updateEnemy(
                             enemy,
                             deltaTime,
@@ -762,7 +898,7 @@ namespace
                             enemyProjectiles
                         );
 
-                        // Patrouille entre les deux bords de la plateforme
+                        // Patrouille entre les limites de déplacement
                         if (enemy.patrolsPlatform)
                         {
                             if (enemy.velocityX < 0.0f &&
@@ -786,6 +922,31 @@ namespace
                     it != enemyProjectiles.end(); )
                 {
                     updateProjectile(*it, deltaTime);
+
+                    // Marge de suppression hors caméra
+                    constexpr float projectileMargin = 200.0f;
+
+                    // Limites de suppression des projectiles
+                    const float cameraLeft =
+                        static_cast<float>(cameraX) - projectileMargin;
+
+                    const float cameraLimitRight =
+                        cameraRight + projectileMargin;
+
+                    const float cameraTop = -projectileMargin;
+
+                    const float cameraBottom =
+                        static_cast<float>(height) + projectileMargin;
+
+                    // Suppression des projectiles trop éloignés de la caméra
+                    if (it->bounds.x + it->bounds.w < cameraLeft ||
+                        it->bounds.x > cameraLimitRight ||
+                        it->bounds.y + it->bounds.h < cameraTop ||
+                        it->bounds.y > cameraBottom)
+                    {
+                        it = enemyProjectiles.erase(it);
+                        continue;
+                    }
 
                     // Collision entre un projectile ennemi et le joueur
                     if (SDL_HasRectIntersectionFloat(
@@ -868,14 +1029,72 @@ namespace
                 for (auto it = projectiles.begin();
                     it != projectiles.end(); )
                 {
+                    // Mémorisation de la position précédente
+                    const SDL_FRect previousBounds = it->bounds;
+
                     updateProjectile(*it, deltaTime);
 
-                    // Rebond du projectile sur le sol
+                    // Position précédente et actuelle du bas du projectile
+                    const float previousBottom =
+                        previousBounds.y + previousBounds.h;
+
+                    const float currentBottom =
+                        it->bounds.y + it->bounds.h;
+
+                    // Rebond uniquement lors du franchissement du sol
                     if (it->velocityY > 0.0f &&
-                        it->bounds.y + it->bounds.h >= ground.bounds.y)
+                        previousBottom <= ground.bounds.y &&
+                        currentBottom >= ground.bounds.y &&
+                        currentBottom > previousBottom)
                     {
-                        it->bounds.y = ground.bounds.y - it->bounds.h;
-                        it->velocityY = -it->velocityY;
+                        // Calcul du moment du contact avec le sol
+                        const float contactTime =
+                            (ground.bounds.y - previousBottom) /
+                            (currentBottom - previousBottom);
+
+                        // Position horizontale du projectile au contact
+                        const float projectileCenterX =
+                            previousBounds.x +
+                            previousBounds.w / 2.0f +
+                            (it->bounds.x - previousBounds.x) * contactTime;
+
+                        bool aboveGap = false;
+
+                        // Vérification de la présence d'un trou
+                        for (const Gap& gap : gaps)
+                        {
+                            if (projectileCenterX >= gap.x &&
+                                projectileCenterX < gap.x + gap.width)
+                            {
+                                aboveGap = true;
+                                break;
+                            }
+                        }
+
+                        // Rebond uniquement sur une partie solide
+                        if (!aboveGap &&
+                            projectileCenterX >= 0.0f &&
+                            projectileCenterX < levelendX)
+                        {
+                            it->bounds.y = ground.bounds.y - it->bounds.h;
+
+                            it->velocityY = -it->velocityY;
+                        }
+                    }
+
+                    // Marge de suppression hors caméra
+                    constexpr float projectileMargin = 200.0f;
+
+                    // Suppression des projectiles trop éloignés
+                    // ou tombés dans le vide
+                    if (it->bounds.x + it->bounds.w <
+                        static_cast<float>(cameraX) - projectileMargin ||
+                        it->bounds.x > cameraRight + projectileMargin ||
+                        it->bounds.y + it->bounds.h < -projectileMargin ||
+                        it->bounds.y >= static_cast<float>(height))
+                    {
+                        it = projectiles.erase(it);
+                        continue;
                     }
 
                     bool hitEnemy = false;

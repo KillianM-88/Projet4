@@ -1,7 +1,8 @@
-level.title = "Level 01";
+level.title = "Cave of begining";
 level.scrollSpeed = 120;
 
 # Plateforme : id x y largeur hauteur
+
 platform = platform_01 450 450 180 30;
 platform = platform_02 850 370 180 30;
 platform = platform_03 1300 470 210 30;
@@ -19,37 +20,52 @@ platform = platform_14 6600 370 240 30;
 
 
 # Ennemi : type distance vague support
+# Les ennemis terrestres utilisent ground.
+# Les autres ennemis utilisent une plateforme.
+
 enemy.spawn = straight 850 0 ground;
 enemy.spawn = oscillating 950 1 platform_02;
 enemy.spawn = straight 1200 2 ground;
-enemy.spawn = straight 1550 3 ground;
+
+enemy.spawn = straight 1710 3 ground;
 enemy.spawn = aimed 1850 4 platform_04;
 enemy.spawn = straight 2050 5 ground;
 enemy.spawn = oscillating 2250 6 platform_05;
-enemy.spawn = straight 2500 7 ground;
+
+enemy.spawn = straight 2600 7 ground;
 enemy.spawn = straight 2900 0 ground;
 enemy.spawn = aimed 3200 1 platform_07;
 enemy.spawn = straight 3450 2 ground;
 enemy.spawn = straight 3800 3 ground;
+
 enemy.spawn = oscillating 4150 4 platform_09;
 enemy.spawn = straight 4350 5 ground;
 enemy.spawn = aimed 4600 6 platform_10;
-enemy.spawn = straight 4850 7 ground;
+
+enemy.spawn = straight 5010 7 ground;
 enemy.spawn = straight 5200 0 ground;
 enemy.spawn = oscillating 5650 1 platform_12;
 enemy.spawn = straight 5850 2 ground;
+
 enemy.spawn = straight 6200 3 ground;
 enemy.spawn = aimed 6650 4 platform_14;
 enemy.spawn = straight 6850 5 ground;
-# Porte : distance de son pied, entree du pied
-door.x = 7000;
+
 
 # Trous : position X et largeur
+
 gap = 1550 100;
 gap = 2400 120;
 gap = 3900 140;
 gap = 4800 150;
 gap = 5900 160;
 
+
+# Porte de sortie
+
+door.x = 7000;
+
+
+# Condition de fin du niveau
 
 level.endWhen = playerReachesDoor;
