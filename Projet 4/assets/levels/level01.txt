@@ -21,8 +21,7 @@ platform = platform_14 6600 370 240 30;
 # Ennemi : type distance vague plateforme
 # Les vagues sont numerotees de 0 a 7. Plusieurs ennemis peuvent partager une distance.
 enemy.spawn = straight 500 7 platform_01;
-enemy.spawn = straight 600 7 platform_01;
-enemy.spawn = straight 600 6 platform_01;
+enemy.spawn = straight 600 7;
 enemy.spawn = oscillating 900 5 platform_02;
 enemy.spawn = straight 900 4 platform_02;
 enemy.spawn = aimed 1450 6 platform_03;
