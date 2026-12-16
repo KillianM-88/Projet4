@@ -565,38 +565,54 @@ namespace
 
                     ++nextSpawnIndex;
 
-                    // Recherche de la plateforme associée à l'ennemi
+                    // Recherche du support de l'ennemi
                     const SDL_FRect* support = nullptr;
 
-                    for (const Platform& platform : platforms)
+                    // Sol sur toute la longueur du niveau
+                    SDL_FRect groundSupport = {
+                        0.0f,
+                        ground.bounds.y,
+                        levelendX,
+                        ground.bounds.h
+                    };
+
+                    // Apparition sur le sol
+                    if (spawn.platformId == "ground")
                     {
-                        if (platform.id == spawn.platformId)
+                        support = &groundSupport;
+                    }
+                    else
+                    {
+                        // Apparition sur une plateforme
+                        for (const Platform& platform : platforms)
                         {
-                            support = &platform;
-                            break;
+                            if (platform.id == spawn.platformId)
+                            {
+                                support = &platform.bounds;
+                                break;
+                            }
                         }
                     }
 
+                    // Vérification du support
                     if (support == nullptr)
                     {
-                        SDL_Log("Unknown platform: %s",
+                        SDL_Log("Unknown support: %s",
                             spawn.platformId.c_str());
-
                         continue;
                     }
 
-                    // Dimensions de la hitbox de la chauve-souris
+                    // Dimensions de la hitbox
                     constexpr float enemyWidth = 36.0f;
                     constexpr float enemyHeight = 28.0f;
 
-                    const SDL_FRect& p = support->bounds;
+                    const SDL_FRect& p = *support;
 
-                    // Vérification de la largeur de la plateforme
+                    // Vérification de la largeur du support
                     if (p.w < enemyWidth)
                     {
-                        SDL_Log("Platform too narrow for enemy: %s",
-                            support->id.c_str());
-
+                        SDL_Log("Support too narrow: %s",
+                            spawn.platformId.c_str());
                         continue;
                     }
 
@@ -606,12 +622,12 @@ namespace
                     newEnemy.type = spawn.type;
                     newEnemy.species = EnemySpecies::Bat;
 
-                    // Limites de déplacement sur la plateforme
+                    // Limites de déplacement
                     newEnemy.patrolLeft = p.x;
                     newEnemy.patrolRight = p.x + p.w - enemyWidth;
                     newEnemy.patrolsPlatform = true;
 
-                    // Position d'apparition de l'ennemi
+                    // Apparition au bord droit de la caméra
                     const float spawnX = std::clamp(
                         cameraRight,
                         newEnemy.patrolLeft,
@@ -625,13 +641,12 @@ namespace
                         enemyHeight
                     };
 
-                    // Évite que l'ennemi oscillant traverse sa plateforme
+                    // Ajustement des ennemis oscillants
                     if (newEnemy.type == EnemyType::Oscillating)
                     {
                         newEnemy.bounds.y -= 50.0f;
                     }
 
-                    // Mémorisation de la hauteur initiale
                     newEnemy.startY = newEnemy.bounds.y;
 
                     // Ajout de l'ennemi

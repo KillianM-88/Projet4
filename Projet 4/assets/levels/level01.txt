@@ -18,31 +18,29 @@ platform = platform_13 6100 460 190 30;
 platform = platform_14 6600 370 240 30;
 
 
-# Ennemi : type distance vague plateforme
-# Les vagues sont numerotees de 0 a 7. Plusieurs ennemis peuvent partager une distance.
-enemy.spawn = straight 500 7 platform_01;
-enemy.spawn = straight 600 7 platform_01;
-enemy.spawn = straight 600 6 platform_01;
-enemy.spawn = oscillating 900 5 platform_02;
-enemy.spawn = straight 900 4 platform_02;
-enemy.spawn = aimed 1450 6 platform_03;
-enemy.spawn = straight 1450 2 platform_03;
-enemy.spawn = oscillating 1850 4 platform_04;
-enemy.spawn = aimed 2250 3 platform_05;
-enemy.spawn = straight 2250 1 platform_05;
-enemy.spawn = straight 2750 6 platform_06;
-enemy.spawn = oscillating 3200 5 platform_07;
-enemy.spawn = aimed 3650 3 platform_08;
-enemy.spawn = straight 3650 7 platform_08;
-enemy.spawn = straight 4150 4 platform_09;
-enemy.spawn = oscillating 4600 2 platform_10;
-enemy.spawn = aimed 5100 6 platform_11;
-enemy.spawn = straight 5100 0 platform_11;
-enemy.spawn = straight 5650 5 platform_12;
-enemy.spawn = oscillating 6150 7 platform_13;
-enemy.spawn = aimed 6650 3 platform_14;
-
-
+# Ennemi : type distance vague support
+enemy.spawn = straight 850 0 ground;
+enemy.spawn = oscillating 950 1 platform_02;
+enemy.spawn = straight 1200 2 ground;
+enemy.spawn = straight 1550 3 ground;
+enemy.spawn = aimed 1850 4 platform_04;
+enemy.spawn = straight 2050 5 ground;
+enemy.spawn = oscillating 2250 6 platform_05;
+enemy.spawn = straight 2500 7 ground;
+enemy.spawn = straight 2900 0 ground;
+enemy.spawn = aimed 3200 1 platform_07;
+enemy.spawn = straight 3450 2 ground;
+enemy.spawn = straight 3800 3 ground;
+enemy.spawn = oscillating 4150 4 platform_09;
+enemy.spawn = straight 4350 5 ground;
+enemy.spawn = aimed 4600 6 platform_10;
+enemy.spawn = straight 4850 7 ground;
+enemy.spawn = straight 5200 0 ground;
+enemy.spawn = oscillating 5650 1 platform_12;
+enemy.spawn = straight 5850 2 ground;
+enemy.spawn = straight 6200 3 ground;
+enemy.spawn = aimed 6650 4 platform_14;
+enemy.spawn = straight 6850 5 ground;
 # Porte : distance de son pied, entree du pied
 door.x = 7000;
 
