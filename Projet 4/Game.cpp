@@ -234,15 +234,30 @@ namespace
         bool jumpHeld,
         float deltaTime,
         float groundY,
-        const std::vector<Platform>& platforms)
+        const std::vector<Platform>& platforms,
+        const std::vector<Gap>& gaps)
     {
         const float previousFeetY =
             player.bounds.y + player.bounds.h;
 
         constexpr float tolerance = 0.5f;
+        const float playerCenterX = player.bounds.x + player.bounds.w / 2.0f;
+
+        bool aboveGap = false;
+
+        for (const Gap& gap : gaps)
+        {
+            if (playerCenterX >= gap.x &&
+                playerCenterX < gap.x + gap.width)
+            {
+                aboveGap = true;
+                break;
+            }
+        }
 
         // Vérifie si le joueur possède un support sous ses pieds
-        bool hasSupport = previousFeetY >= groundY - tolerance;
+        bool hasSupport = !aboveGap &&
+            previousFeetY >= groundY - tolerance;
 
         for (const Platform& platform : platforms)
         {
@@ -272,7 +287,8 @@ namespace
             jumpPressed,
             jumpHeld,
             deltaTime,
-            groundY
+            groundY,
+            !aboveGap && previousFeetY <= groundY + tolerance
         );
 
         // Le joueur traverse les plateformes pendant la montée
@@ -415,8 +431,19 @@ namespace
 			return;
 		}
 
+
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
+
+        std::vector<Gap> gaps;
+
+        if (!loadGaps("assets/levels/level01.txt", gaps))
+        {
+            return;
+        }
+
+        SDL_Log("Gaps loaded: %d", static_cast<int>(gaps.size()));
+
 
         // Chargement de la porte
 		float doorX = 0.0f;
@@ -450,6 +477,10 @@ namespace
 		int menuIndex = 0;
         int currentLevel = 1;
 
+        // Dernière position sûre du joueur
+        float lastSafeX = player.bounds.x;
+        float lastSafeY = player.bounds.y;
+
         while (true)
         {
             // Gestion des entrées
@@ -475,6 +506,10 @@ namespace
                     nextSpawnIndex,
                     ground
                 );
+
+                // Réinitialisation de la position sûre
+                lastSafeX = player.bounds.x;
+                lastSafeY = player.bounds.y;
 			}
 
             // Calcul du temps entre deux images
@@ -530,8 +565,68 @@ namespace
                     jumpHeld,
                     deltaTime,
                     ground.bounds.y,
-                    platforms
+                    platforms,
+                    gaps
                 );
+
+                // Mémorisation de la dernière position sûre
+                if (player.isGrounded)
+                {
+                    bool safePosition = true;
+
+                    // Marge de sécurité autour des trous
+                    constexpr float safeMargin = 50.0f;
+
+                    for (const Gap& gap : gaps)
+                    {
+                        if (player.bounds.x + player.bounds.w >
+                            gap.x - safeMargin &&
+                            player.bounds.x <
+                            gap.x + gap.width + safeMargin)
+                        {
+                            safePosition = false;
+                            break;
+                        }
+                    }
+
+                    // Sauvegarde de la position
+                    if (safePosition)
+                    {
+                        lastSafeX = player.bounds.x;
+                        lastSafeY = player.bounds.y;
+                    }
+                }
+
+                // Détection de la chute hors de l'écran
+                if (player.bounds.y >= static_cast<float>(height))
+                {
+                    // Perte d'un point de vie
+                    --player.health;
+
+                    SDL_Log("Player fell! HP: %d", player.health);
+
+                    // Défaite si le joueur n'a plus de vie
+                    if (player.health <= 0)
+                    {
+                        menuIndex = 0;
+                        gameState = GameState::GAME_OVER;
+                        break;
+                    }
+
+                    // Réapparition à la dernière position sûre
+                    player.bounds.x = lastSafeX;
+                    player.bounds.y = lastSafeY;
+
+                    // Réinitialisation de la chute et du saut
+                    player.velocityY = 0.0f;
+                    player.jumpHoldTimer = 0.0f;
+                    player.isGrounded = true;
+
+                    // Protection après la réapparition
+                    player.invincibilityTimer = 1.0f;
+
+                    SDL_Log("Player respawned at X: %.2f", lastSafeX);
+                }
 
                 // Centrage de la caméra avec les limites du niveau
                 const double cameraX = std::clamp(
@@ -867,6 +962,7 @@ namespace
                     renderer,
                     ground,
                     platforms,
+                    gaps,
                     platformTexture,
                     doorBounds,
                     doorTexture,

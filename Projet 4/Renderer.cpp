@@ -283,6 +283,7 @@ void drawScene(
     SDL_Renderer* renderer,
     const Ground& ground,
     const std::vector<Platform>& platforms,
+    const std::vector<Gap>& gaps,
 	SDL_Texture* platformTexture,
     SDL_FRect doorBounds,
 	SDL_Texture* doorTexture,
@@ -328,22 +329,83 @@ void drawScene(
 
             for (float x = -offset; x < ground.bounds.w; x += tileW)
             {
-                SDL_FRect destination{
-                    x,
-                    ground.bounds.y,
-                    tileW,
-                    ground.bounds.h
-                };
+                const float worldX = x + static_cast<float>(cameraX);
+                const float tileRight = worldX + tileW;
+                float visibleStart = worldX;
 
-                SDL_RenderTexture(
-                    renderer,
-                    ground.texture,
-                    nullptr,
-                    &destination
-                );
+                for (const Gap& gap : gaps)
+                {
+                    const float gapLeft = gap.x;
+                    const float gapRight = gap.x + gap.width;
+
+                    if (worldX < gapRight && tileRight > gapLeft)
+                    {
+                        const float visibleWidth = gapLeft - visibleStart;
+
+                        if (visibleWidth > 0.0f)
+                        {
+                            SDL_FRect source{
+                                visibleStart - worldX,
+                                0.0f,
+                                visibleWidth,
+                                tileH
+                            };
+
+                            SDL_FRect destination{
+                                visibleStart - static_cast<float>(cameraX),
+                                ground.bounds.y,
+                                visibleWidth,
+                                ground.bounds.h
+                            };
+
+                            SDL_RenderTexture(
+                                renderer,
+                                ground.texture,
+                                &source,
+                                &destination
+                            );
+                        }
+
+                        visibleStart = std::max(visibleStart, gapRight);
+
+
+                    }
+                }
+
+                
+
+
+                // Dessiner la partie restante de la tuile
+                const float remainingWidth = tileRight - visibleStart;
+
+                if (remainingWidth > 0.0f)
+                {
+                    SDL_FRect source{
+                        visibleStart - worldX,
+                        0.0f,
+                        remainingWidth,
+                        tileH
+                    };
+
+                    SDL_FRect destination{
+                        visibleStart - static_cast<float>(cameraX),
+                        ground.bounds.y,
+                        remainingWidth,
+                        ground.bounds.h
+                    };
+
+                    SDL_RenderTexture(
+                        renderer,
+                        ground.texture,
+                        &source,
+                        &destination
+                    );
+                }
             }
+
         }
     }
+
 
     // Affichage des plateformes
 

@@ -18,6 +18,16 @@ struct EnemySpawn
 	std::string platformId;
 };
 
+struct Gap
+{
+	float x = 0.0f;
+	float width = 0.0f;
+};
+
 bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns);
 bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms);
 bool loadDoorX(const std::string& path, float& doorX);
+bool loadGaps(
+	const std::string& path,
+	std::vector<Gap>& gaps
+	);

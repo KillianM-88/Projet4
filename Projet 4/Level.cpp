@@ -134,3 +134,52 @@ bool loadDoorX(const std::string& path, float& doorX)
     }
 	return false;
 }
+
+bool loadGaps(const std::string& path, std::vector<Gap>& gaps)
+{
+    std::ifstream file(path);
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::vector<Gap> loadedGaps;
+    std::string line;
+    int lineNumber = 0;
+
+    while (std::getline(file, line))
+    {
+        ++lineNumber;
+        std::istringstream row(line.substr(0, line.find(';')));
+
+        std::string key;
+        row >> key;
+
+        if (key != "gap")
+        {
+            continue;
+        }
+
+        char equals{};
+        Gap gap{};
+        
+
+       if (!(row >> equals >> gap.x >> gap.width) || equals != '=')
+        { 
+        SDL_Log("Invalid gap at line %d", lineNumber);
+        return false;
+        }
+       
+       if (gap.x < 0.0f || gap.width <= 0.0f)
+       {
+           SDL_Log("Invalid gap dimensions at line %d", lineNumber);
+           return false;
+       }
+
+       loadedGaps.push_back(gap);
+    }
+
+    gaps.swap(loadedGaps);
+    return true;
+}

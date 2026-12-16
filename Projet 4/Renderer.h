@@ -51,6 +51,7 @@ void drawScene(
     SDL_Renderer* renderer,
     const Ground& ground,
     const std::vector<Platform>& platforms,
+    const std::vector<Gap>& gaps,
 	SDL_Texture* platformTexture,
     SDL_FRect doorBounds,
 	SDL_Texture* doorTexture,

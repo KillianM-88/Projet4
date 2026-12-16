@@ -21,7 +21,8 @@ void movePlayer(Player& player, float direction,
 }
 
 void updateJump(Player& player, bool jumpPressed,
-    bool jumpHeld, float deltaTime, float groundY)
+    bool jumpHeld, float deltaTime, float groundY,
+    bool hasGround)
 {
     constexpr float gravity = 1400.0f;
     constexpr float heldGravity = 700.0f;
@@ -59,7 +60,8 @@ void updateJump(Player& player, bool jumpPressed,
     player.bounds.y += player.velocityY * deltaTime;
 
     // Collision avec le sol
-    if (player.velocityY >= 0.0f &&
+    if (hasGround &&
+        player.velocityY >= 0.0f &&
         player.bounds.y + player.bounds.h >= groundY)
     {
         player.bounds.y = groundY - player.bounds.h;
