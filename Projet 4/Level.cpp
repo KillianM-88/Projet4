@@ -1,6 +1,7 @@
 #include "Level.h"
 #include <fstream>
 #include <sstream>
+#include <filesystem>
 
 bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
 {
@@ -196,6 +197,12 @@ bool loadLevel(
         "assets/levels/level0" +
         std::to_string(currentLevel) +
         ".txt";
+
+    // Vérification du fichier réellement chargé
+    SDL_Log("Loading level: %s", levelPath.c_str());
+
+    SDL_Log("Full path: %s",
+        std::filesystem::absolute(levelPath).string().c_str());                                                                                     
 
     // Chargement des ennemis
     if (!loadEnemySpawns(levelPath, spawns))
