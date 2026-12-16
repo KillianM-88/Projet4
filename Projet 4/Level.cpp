@@ -34,7 +34,7 @@ bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
         EnemySpawn spawn{};
 
         if (!(row >> equals >> typeName >> spawn.distance >> spawn.entry
-            ) || equals != '=')
+            >> spawn.platformId) || equals != '=')
         {
             SDL_Log("Invalid enemy.spawn at line %d", lineNumber);
             return false;
