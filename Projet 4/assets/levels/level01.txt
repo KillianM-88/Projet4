@@ -41,8 +41,7 @@ enemy.spawn = straight 5650 5 platform_12;
 enemy.spawn = oscillating 6150 7 platform_13;
 enemy.spawn = aimed 6650 3 platform_14;
 
-# Escalier : distance de son pied, entree du pied, nombre de marches
-stairs.start = 7000 7;
-stairs.number = 7;
+# Porte : distance de son pied, entree du pied
+door.x = 7000;
 
-level.endWhen = playerReachesStairTop;
+level.endWhen = playerReachesDoor;

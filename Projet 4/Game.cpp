@@ -71,8 +71,7 @@ namespace
         bool jumpHeld,
         float deltaTime,
         float groundY,
-        const std::vector<Platform>& platforms,
-        const std::vector<SDL_FRect>& stairs)
+        const std::vector<Platform>& platforms)
     {
         const float previousFeetY =
             player.bounds.y + player.bounds.h;
@@ -92,20 +91,6 @@ namespace
 
             if (overlapsX &&
                 std::abs(previousFeetY - p.y) <= tolerance)
-            {
-                hasSupport = true;
-                break;
-            }
-        }
-
-        for (const SDL_FRect& stair : stairs)
-        {
-            const bool overlapsX =
-                player.bounds.x < stair.x + stair.w &&
-                player.bounds.x + player.bounds.w > stair.x;
-
-            if (overlapsX &&
-                std::abs(previousFeetY - stair.y) <= tolerance)
             {
                 hasSupport = true;
                 break;
@@ -157,21 +142,6 @@ namespace
                 landedOnPlatform = true;
             }
         }
-
-		for (const SDL_FRect& stair : stairs)
-		{
-			const bool overlapsX =
-				player.bounds.x < stair.x + stair.w &&
-				player.bounds.x + player.bounds.w > stair.x;
-			if (overlapsX &&
-				previousFeetY <= stair.y + tolerance &&
-				currentFeetY >= stair.y &&
-				stair.y < landingY)
-			{
-				landingY = stair.y;
-				landedOnPlatform = true;
-			}
-		}
 
         // Atterrissage sur une plateforme
         if (landedOnPlatform)
@@ -260,28 +230,17 @@ namespace
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
 
-        // Chargement des escaliers
-
-        std::vector<SDL_FRect> stairs;
-		constexpr float width_stairs = 64.0f;
-		constexpr float height_stairs = 32.0f;
-
-		if (!loadStairs("assets/levels/level01.txt", ground.bounds.y, stairs))
-        {
-            return;
-        }
-
-        SDL_Texture* stairsTexture = loadStairsTexture(renderer);
-        if (!stairsTexture)
-        {
-            SDL_Log("Erreur de chargement de la texture des escaliers");
-            return;
-        }
-
         // Chargement de la porte
+		float doorX = 0.0f;
+		if (!loadDoorX("assets/levels/level01.txt", doorX))
+		{
+			SDL_Log("Erreur de chargement de la porte");
+			return;
+		}
         SDL_Texture* doorTexture = loadDoorTexture(renderer);
-		const float levelendX = stairs.back().x + stairs.back().w;
-		SDL_FRect doorBounds = { levelendX - 64.0f, stairs.back().y - 64.0f, 64.0f, 64.0f};
+        SDL_FRect doorBounds = { doorX, ground.bounds.y - 96.0f, 80.0f, 96.0f };
+		const float levelendX = doorBounds.x + doorBounds.w;
+
         if (!doorTexture)
         {
             SDL_Log("Erreur de chargement de la texture des portes");
@@ -347,8 +306,7 @@ namespace
                 jumpHeld,
                 deltaTime,
                 ground.bounds.y,
-                platforms,
-				stairs
+                platforms
             );
 
             // Centrage de la caméra sur le joueur
@@ -630,8 +588,7 @@ namespace
             }
 
 			// Vérification de la collision entre le joueur et la porte
-			if (SDL_HasRectIntersectionFloat(&player.bounds, &doorBounds) &&
-				player.isGrounded)
+			if (player.bounds.x + player.bounds.w >= doorBounds.x + doorBounds.w - 4.0f && player.isGrounded)
 			{
 				SDL_Log("Level completed!");
 				break;
@@ -649,8 +606,6 @@ namespace
                 ground,
                 platforms,
                 platformTexture,
-                stairs,
-                stairsTexture,
                 doorBounds,
                 doorTexture,
                 player,

@@ -4,7 +4,7 @@
 void movePlayer(Player& player, float direction,
     float deltaTime, float levelendX)
 {
-    constexpr float moveSpeed = 1000.0f;
+    constexpr float moveSpeed = 200.0f;
 
     player.bounds.x += direction * moveSpeed * deltaTime;
 

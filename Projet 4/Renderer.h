@@ -37,7 +37,6 @@ SDL_Texture* loadTexture(SDL_Renderer* renderer, const char* path);
 bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground);
 SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer);
-SDL_Texture* loadStairsTexture(SDL_Renderer* renderer);
 SDL_Texture* loadDoorTexture(SDL_Renderer* renderer);
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures);
 
@@ -49,8 +48,6 @@ void drawScene(
     const Ground& ground,
     const std::vector<Platform>& platforms,
 	SDL_Texture* platformTexture,
-    const std::vector<SDL_FRect>& stairs,
-	SDL_Texture* stairsTexture,
     SDL_FRect doorBounds,
 	SDL_Texture* doorTexture,
     const Player& player,

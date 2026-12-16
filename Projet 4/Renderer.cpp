@@ -44,7 +44,7 @@ namespace
 
     // Affichage du joueur
     void drawPlayer(SDL_Renderer* renderer, const Player& player,
-        float direction, const SlimeTextures& textures, double cameraX)
+        float direction, const SlimeTextures& textures, double cameraX, const SDL_FRect& doorBounds)
     {
         constexpr float cellSize = 128.0f;
 
@@ -100,8 +100,13 @@ namespace
             cellSize
         };
 
+		float darkness = std::clamp((player.bounds.x + player.bounds.w - doorBounds.x) / doorBounds.w, 0.0f, 1.0f);
+        const Uint8 shade = static_cast<Uint8>(255.0f * (1.0f - darkness * 0.85f));
+
+        SDL_SetTextureColorMod(currentTexture, shade, shade, shade);
         drawSprite(renderer, currentTexture, cellSize,
             frameIndex, 0, destination);
+        SDL_SetTextureColorMod(currentTexture, 255, 255, 255);
     }
 
     // Animation de la chauve-souris
@@ -125,6 +130,7 @@ namespace
             drawSize,
             drawSize
         };
+
 
         drawSprite(renderer, batTexture, cellSize,
             col, row, destination);
@@ -168,12 +174,6 @@ SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer)
 {
 	SDL_Texture* platformTexture = loadTexture(renderer, "assets/sprites/platform.png");
 	return platformTexture;
-}
-
-SDL_Texture* loadStairsTexture(SDL_Renderer* renderer)
-{
-	SDL_Texture* stairsTexture = loadTexture(renderer, "assets/sprites/stairs.png");
-	return stairsTexture;
 }
 
 SDL_Texture* loadDoorTexture(SDL_Renderer* renderer)
@@ -235,8 +235,6 @@ void drawScene(
     const Ground& ground,
     const std::vector<Platform>& platforms,
 	SDL_Texture* platformTexture,
-    const std::vector<SDL_FRect>& stairs,
-	SDL_Texture* stairsTexture,
     SDL_FRect doorBounds,
 	SDL_Texture* doorTexture,
     const Player& player,
@@ -312,20 +310,6 @@ void drawScene(
 	doorScreen.x -= static_cast<float>(cameraX);
 	SDL_RenderTexture(renderer, doorTexture, nullptr, &doorScreen);
 
-	constexpr float stairHeight = 32.0f; // Hauteur d'une marche d'escalier
-	// Affichage des escaliers
-	for (const SDL_FRect& stair : stairs)
-	{
-		SDL_FRect screenBounds = stair;
-		screenBounds.x -= static_cast<float>(cameraX);
-		screenBounds.h = stairHeight; // Hauteur d'une marche d'escalier
-        for ( float y = 0; y < stair.h; y += stairHeight )
-		{
-			screenBounds.y = stair.y + y;
-			SDL_RenderTexture(renderer, stairsTexture, nullptr, &screenBounds);
-		}
-	}
-
     // Affichage de tous les ennemis
     for (const Enemy& enemy : enemies)
     {
@@ -367,7 +351,7 @@ void drawScene(
     }
 
     // Affichage du joueur
-    drawPlayer(renderer, player, direction, textures, cameraX);
+    drawPlayer(renderer, player, direction, textures, cameraX, doorBounds);
 
     // Affichage de l'interface
     drawHud(renderer, player);

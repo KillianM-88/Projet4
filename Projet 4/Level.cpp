@@ -105,7 +105,7 @@ bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms)
     return true;
 }
 
-bool loadStairs(const std::string& path, float groundY, std::vector<SDL_FRect>& stairs)
+bool loadDoorX(const std::string& path, float& doorX)
 {
     std::ifstream file(path);
     if (!file)
@@ -114,60 +114,23 @@ bool loadStairs(const std::string& path, float groundY, std::vector<SDL_FRect>& 
         return false;
     }
 
-    std::vector<SDL_FRect> loadedStairs;
     std::string line;
-    int lineNumber = 0;
-
-	float startX = -1.0f;
-    int entry = 0;
-	int stairs_number = 0;
-
     while (std::getline(file, line))
     {
-        ++lineNumber;
         std::istringstream row(line.substr(0, line.find(';')));
-
         std::string key;
         row >> key;
-
-		if (key == "stairs.start")
-		{
-			char equals{};
-			if (!(row >> equals >> startX >> entry) || equals != '=' || startX < 0.0f || entry < 0 || entry > 7)
-			{
-				SDL_Log("Invalid stairs.start at line %d", lineNumber);
-				return false;
-			}
-		}
-        else if (key == "stairs.number")
+        if (key != "door.x")
         {
-            char equals{};
-            if (!(row >> equals >> stairs_number) || equals != '=' || stairs_number <= 0)
-            {
-                SDL_Log("Invalid stairs.number at line %d", lineNumber);
-                return false;
-            }
+            continue;
         }
-	
+        char equals{};
+        if (!(row >> equals >> doorX) || equals != '=' || doorX < 0.0f)
+        {
+            SDL_Log("Invalid door at line: %s", line.c_str());
+            return false;
+        }
+        return true;
     }
-
-	if (startX < 0.0f || stairs_number <= 0)
-	{
-		SDL_Log("Missing stairs.start or stairs.number in level file");
-		return false;
-	}
-
-	constexpr float stairWidth = 26.0f; 
-	constexpr float stairHeight = 16.0f; 
-    for (int i = 0; i < stairs_number; ++i)
-    {
-		SDL_FRect stair{};
-		stair.x = startX + i * stairWidth;
-		stair.y = groundY - (i + 1) * stairHeight;
-		stair.w = stairWidth;
-		stair.h = stairHeight;
-		loadedStairs.push_back(stair);
-	}
-	stairs.swap(loadedStairs);
-	return true;
+	return false;
 }
