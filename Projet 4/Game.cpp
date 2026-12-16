@@ -84,6 +84,7 @@ namespace
                     {
                         if (menuIndex == 0)
                         {
+                            resetRequested = true;
                             gameState = GameState::PLAYING;
                         }
                         else if (menuIndex == 1)
@@ -224,11 +225,6 @@ namespace
 
         return true;
 
-        if (menuIndex == 0)
-        {
-			resetRequested = true;
-			gameState = GameState::PLAYING;
-        }
     }
 
     // Gestion des collisions entre le joueur et les plateformes
@@ -428,6 +424,7 @@ namespace
 		GameState gameState = GameState::MAINMENU;
 		GameState previousState = GameState::MAINMENU;
 		int menuIndex = 0;
+        int currentLevel = 1;
 
         while (true)
         {
@@ -519,6 +516,16 @@ namespace
 
                 const float cameraRight =
                     static_cast<float>(cameraX + width);
+
+                // Longueur temporaire du niveau
+                constexpr float levelLenght = 7000.0f;
+
+                // Calcul de la progression du joueur
+                float levelProgress = std::clamp(
+                    player.bounds.x / levelLenght,
+                    0.0f,
+                    1.0f
+                );
 
                 // Apparition des ennemis selon le défilement de la caméra
                 while (nextSpawnIndex < spawns.size() &&
@@ -807,7 +814,9 @@ namespace
                     textures,
                     enemyTextures,
                     layers,
-                    cameraX
+                    cameraX,
+                    levelProgress,
+                    currentLevel
                 );
 
                 break;

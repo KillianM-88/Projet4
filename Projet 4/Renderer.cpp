@@ -167,7 +167,7 @@ bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures)
 }
 
 // Affichage de la vie, du score et de la position
-void drawHud(SDL_Renderer* renderer, const Player& player)
+void drawHud(SDL_Renderer* renderer, const Player& player, float levelProgress, int currentLevel)
 {
     const float scale = 3.0f;
     const float scalePos = 2.0f;
@@ -203,6 +203,55 @@ void drawHud(SDL_Renderer* renderer, const Player& player)
 
     // Rétablissement de l'échelle normale
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+
+    //fond barre progression
+    SDL_FRect progressBackground{
+        250.0f,
+        20.0f,
+        300.0f,
+        15.0f
+    };
+
+    SDL_SetRenderDrawColor(renderer, 60, 60, 60, 255);
+    SDL_RenderFillRect(renderer, &progressBackground);
+
+    // Barre de progression du joueur
+    SDL_FRect progressBar = progressBackground;
+
+    progressBar.w = progressBackground.w * levelProgress;
+
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_RenderFillRect(renderer, &progressBar);
+
+    // Calcul du Pourcentage 
+    int percentage = static_cast<int>(levelProgress * 100.0f);
+
+    // Affichage du pourcentage
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+
+
+    // Affichage du niveau actuel
+    SDL_RenderDebugTextFormat(
+        renderer,
+        300.0f,
+        22.0f,
+        "Niveau : %d",
+        currentLevel
+    );
+
+    // Pourcentage
+    SDL_RenderDebugTextFormat(
+        renderer,
+        188.0f,
+        22.0f,
+        "%d%%",
+        percentage
+    );
+
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+
+    
 }
 
 // Affichage de toute la scène
@@ -218,7 +267,10 @@ void drawScene(
     const SlimeTextures& textures,
     const EnemyTextures& enemyTextures,
     const std::array<Layer, 5>& layers,
-    double cameraX)
+    double cameraX,
+    float levelProgress,
+    int currentLevel)
+
 {
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
     SDL_RenderClear(renderer);
@@ -312,7 +364,7 @@ void drawScene(
     drawPlayer(renderer, player, direction, textures, cameraX);
 
     // Affichage de l'interface
-    drawHud(renderer, player);
+    drawHud(renderer, player,levelProgress, currentLevel);
 
     SDL_RenderPresent(renderer);
 }

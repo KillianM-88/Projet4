@@ -38,7 +38,7 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures);
 bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground);
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures);
 
-void drawHud(SDL_Renderer* renderer, const Player& player);
+void drawHud(SDL_Renderer* renderer, const Player& player, float levelProgress, int currentLevel );
 void drawMainMenu(SDL_Renderer* renderer, int menuIndex);
 void drawControls(SDL_Renderer* renderer);
 void drawPausedMenu(SDL_Renderer* renderer, int menuIndex);
@@ -57,7 +57,9 @@ void drawScene(
     const SlimeTextures& textures,
     const EnemyTextures& enemyTextures,
     const std::array<Layer, 5>& layers,
-    double cameraX
+    double cameraX,
+    float levelProgress,
+    int currentLevel
 );
 
 void drawGameOver(
