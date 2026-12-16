@@ -235,6 +235,10 @@ void drawScene(
     const Ground& ground,
     const std::vector<Platform>& platforms,
 	SDL_Texture* platformTexture,
+    const std::vector<SDL_FRect>& stairs,
+	SDL_Texture* stairsTexture,
+    SDL_FRect doorBounds,
+	SDL_Texture* doorTexture,
     const Player& player,
     const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
@@ -303,6 +307,24 @@ void drawScene(
 
         SDL_RenderTexture(renderer, platformTexture, nullptr, &screenBounds);
     }
+	// Affichage de la porte
+	SDL_FRect doorScreen = doorBounds;
+	doorScreen.x -= static_cast<float>(cameraX);
+	SDL_RenderTexture(renderer, doorTexture, nullptr, &doorScreen);
+
+	constexpr float stairHeight = 32.0f; // Hauteur d'une marche d'escalier
+	// Affichage des escaliers
+	for (const SDL_FRect& stair : stairs)
+	{
+		SDL_FRect screenBounds = stair;
+		screenBounds.x -= static_cast<float>(cameraX);
+		screenBounds.h = stairHeight; // Hauteur d'une marche d'escalier
+        for ( float y = 0; y < stair.h; y += stairHeight )
+		{
+			screenBounds.y = stair.y + y;
+			SDL_RenderTexture(renderer, stairsTexture, nullptr, &screenBounds);
+		}
+	}
 
     // Affichage de tous les ennemis
     for (const Enemy& enemy : enemies)

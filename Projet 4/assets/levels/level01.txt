@@ -16,10 +16,6 @@ platform = platform_11 5050 420 260 30;
 platform = platform_12 5600 340 220 30;
 platform = platform_13 6100 460 190 30;
 platform = platform_14 6600 370 240 30;
-platform = platform_15 7150 280 240 30;
-platform = platform_16 7700 430 270 30;
-platform = platform_17 8250 350 210 30;
-platform = platform_18 8750 450 240 30;
 
 # Ennemi : type distance vague plateforme
 # Les vagues sont numerotees de 0 a 7. Plusieurs ennemis peuvent partager une distance.
@@ -44,15 +40,9 @@ enemy.spawn = straight 5100 0 platform_11;
 enemy.spawn = straight 5650 5 platform_12;
 enemy.spawn = oscillating 6150 7 platform_13;
 enemy.spawn = aimed 6650 3 platform_14;
-enemy.spawn = straight 7200 1 platform_15;
-enemy.spawn = oscillating 7750 4 platform_16;
-enemy.spawn = aimed 8300 6 platform_17;
-enemy.spawn = straight 8800 7 platform_18;
 
 # Escalier : distance de son pied, entree du pied, nombre de marches
 stairs.start = 7000 7;
 stairs.number = 7;
 
-# L'escalier se debloque apres les apparitions et la fin des ennemis actifs.
-level.unlockStairsWhen = allSpawnsTriggeredAndNoActiveEnemies;
 level.endWhen = playerReachesStairTop;

@@ -118,6 +118,10 @@ bool loadStairs(const std::string& path, float groundY, std::vector<SDL_FRect>& 
     std::string line;
     int lineNumber = 0;
 
+	float startX = -1.0f;
+    int entry = 0;
+	int stairs_number = 0;
+
     while (std::getline(file, line))
     {
         ++lineNumber;
@@ -126,22 +130,44 @@ bool loadStairs(const std::string& path, float groundY, std::vector<SDL_FRect>& 
         std::string key;
         row >> key;
 
-        if (key != "platform")
+		if (key == "stairs.start")
+		{
+			char equals{};
+			if (!(row >> equals >> startX >> entry) || equals != '=' || startX < 0.0f || entry < 0 || entry > 7)
+			{
+				SDL_Log("Invalid stairs.start at line %d", lineNumber);
+				return false;
+			}
+		}
+        else if (key == "stairs.number")
         {
-            continue;
+            char equals{};
+            if (!(row >> equals >> stairs_number) || equals != '=' || stairs_number <= 0)
+            {
+                SDL_Log("Invalid stairs.number at line %d", lineNumber);
+                return false;
+            }
         }
-
-        char equals{};
-        Platform platform{};
-        SDL_FRect& bounds = platform.bounds;
-
-        if (!(row >> equals >> platform.id >> bounds.x >> bounds.y
-            >> bounds.w >> bounds.h) ||
-            equals != '=' || bounds.w <= 0.0f || bounds.h <= 0.0f)
-        {
-            SDL_Log("Invalid platform at line %d", lineNumber);
-            return false;
-        }
-
-       // loadedPlatforms.push_back(platform);
+	
     }
+
+	if (startX < 0.0f || stairs_number <= 0)
+	{
+		SDL_Log("Missing stairs.start or stairs.number in level file");
+		return false;
+	}
+
+	constexpr float stairWidth = 26.0f; 
+	constexpr float stairHeight = 16.0f; 
+    for (int i = 0; i < stairs_number; ++i)
+    {
+		SDL_FRect stair{};
+		stair.x = startX + i * stairWidth;
+		stair.y = groundY - (i + 1) * stairHeight;
+		stair.w = stairWidth;
+		stair.h = stairHeight;
+		loadedStairs.push_back(stair);
+	}
+	stairs.swap(loadedStairs);
+	return true;
+}
