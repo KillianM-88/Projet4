@@ -60,5 +60,14 @@ void drawScene(
     double cameraX
 );
 
+void drawGameOver(
+    SDL_Renderer* renderer,
+    int menuIndex,
+	const Player& player
+);
 
-
+void drawVictory(
+    SDL_Renderer* renderer,
+    int menuIndex,
+    const Player& player
+);

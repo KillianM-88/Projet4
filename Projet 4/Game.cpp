@@ -21,7 +21,7 @@ namespace
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed,
         GameState& gameState, int& menuIndex,
-        GameState& previousState)
+        GameState& previousState, bool& resetRequested)
     {
         SDL_Event event;
 
@@ -134,8 +134,50 @@ namespace
 						
                         else if (menuIndex == 2)
                         {
+                            resetRequested = true;
 							gameState = GameState::MAINMENU;
 							menuIndex = 0;
+                        }
+                    }
+                }
+
+                else if (gameState == GameState::GAME_OVER ||
+                         gameState == GameState::VICTORY)
+                {
+                    if (event.key.scancode == SDL_SCANCODE_DOWN)
+                    {
+                        ++menuIndex;
+
+                        if (menuIndex > 2)
+                        {
+                            menuIndex = 0;
+                        }
+                    }
+
+                    if (event.key.scancode == SDL_SCANCODE_UP)
+                    {
+                        --menuIndex;
+
+                        if (menuIndex < 0)
+                        {
+                            menuIndex = 2;
+                        }
+                    }
+
+                    if (event.key.scancode == SDL_SCANCODE_RETURN)
+                    {
+                        if (menuIndex == 0)
+                        {
+                            resetRequested = true;
+                            gameState = GameState::PLAYING;
+                        }
+                        else if (menuIndex == 1)
+                        {
+                            gameState = GameState::MAINMENU;
+                        }
+                        else if (menuIndex == 2)
+                        {
+                            return false;
                         }
                     }
                 }
@@ -153,6 +195,13 @@ namespace
                 if (event.key.scancode == SDL_SCANCODE_F)
                 {
                     shootPressed = true;
+                }
+
+                if (gameState == GameState::PLAYING &&
+                    event.key.scancode == SDL_SCANCODE_F8)
+                {
+                    gameState = GameState::VICTORY;
+                    menuIndex = 0;
                 }
             }
         }
@@ -174,6 +223,12 @@ namespace
         }
 
         return true;
+
+        if (menuIndex == 0)
+        {
+			resetRequested = true;
+			gameState = GameState::PLAYING;
+        }
     }
 
     // Gestion des collisions entre le joueur et les plateformes
@@ -265,6 +320,31 @@ namespace
         }
     }
 
+    void resetGame(
+        Player& player,
+        std::vector<Enemy>& enemies,
+        std::vector<Projectile>& projectiles,
+        std::vector<Projectile>& enemyProjectiles,
+        std::size_t& nextSpawnIndex,
+        const Ground& ground)
+    {
+		enemies.clear();
+		projectiles.clear();
+		enemyProjectiles.clear();
+
+        nextSpawnIndex = 0;
+        
+		player = Player{};
+
+		player.bounds = {
+			100.0f,
+			ground.bounds.y - 32.0f,
+			40.0f,
+			32.0f
+		};
+
+		player.isGrounded = true;
+    }
     // Boucle principale du jeu
     void play(SDL_Renderer* renderer,
         const SlimeTextures& textures,
@@ -356,12 +436,25 @@ namespace
             bool jumpPressed = false;
             bool jumpHeld = false;
             bool shootPressed = false;
+			bool resetRequested = false;
 
             if (!readInput(direction, jumpPressed, jumpHeld,
-                shootPressed, gameState, menuIndex, previousState))
+                shootPressed, gameState, menuIndex, previousState, resetRequested))
             {
                 break;
             }
+
+			if (resetRequested)
+			{
+				resetGame(
+                    player,
+                    enemies,
+                    projectiles,
+					enemyProjectiles,
+                    nextSpawnIndex,
+                    ground
+                );
+			}
 
             // Calcul du temps entre deux images
             const Uint64 currentTicks = SDL_GetTicksNS();
@@ -728,11 +821,13 @@ namespace
 
         case GameState::GAME_OVER:
         {
+            drawGameOver(renderer, menuIndex, player);
             break;
         }
 
         case GameState::VICTORY:
         {
+            drawVictory(renderer, menuIndex, player);
             break;
         }
     }

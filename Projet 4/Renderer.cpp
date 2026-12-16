@@ -435,3 +435,107 @@ void drawPausedMenu(SDL_Renderer* renderer, int menuIndex)
 	// Présentation du rendu
 	SDL_RenderPresent(renderer);
 }
+
+void drawGameOver(SDL_Renderer* renderer,
+    int menuIndex, const Player& player)
+{
+    // Couleur de fond du menu
+    SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
+    SDL_RenderClear(renderer);
+    // Affichage du titre du menu
+    SDL_SetRenderDrawColor(renderer, 255, 60, 60, 255);
+    SDL_SetRenderScale(renderer, 4.0f, 4.0f);
+    SDL_RenderDebugText(renderer, 64.0f, 30.0f,
+        "GAME OVER");
+
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    // Affichage du score final
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+
+    SDL_RenderDebugTextFormat(
+        renderer,
+        90.0f,
+        65.0f,
+        "Score final : %d",
+        player.score
+    );
+
+
+
+
+    // Affichage des options du menu
+    const char* options[3] = {
+        "Rejouer",
+        "Retour au menu",
+        "Quitter"
+    };
+    SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+    for (int i = 0; i < 3; ++i)
+    {
+        if (i == menuIndex)
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+        }
+        else
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        }
+        SDL_RenderDebugText(renderer, 100.0f,
+            85.0f + i * 20.0f, options[i]);
+    }
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    SDL_RenderPresent(renderer);
+}
+
+void drawVictory(SDL_Renderer* renderer,
+    int menuIndex, const Player& player)
+{
+    // Couleur de fond du menu
+    SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
+    SDL_RenderClear(renderer);
+    // Affichage du titre du menu
+    SDL_SetRenderDrawColor(renderer, 60, 255, 60, 255);
+    SDL_SetRenderScale(renderer, 4.0f, 4.0f);
+    SDL_RenderDebugText(renderer, 64.0f, 30.0f,
+        "VICTOIRE GG BG");
+
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    // Affichage du score final
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+
+    SDL_RenderDebugTextFormat(
+        renderer,
+        90.0f,
+        65.0f,
+        "Score final : %d",
+        player.score
+    );
+
+
+
+
+    // Affichage des options du menu
+    const char* options[3] = {
+        "Rejouer",
+        "Retour au menu",
+        "Quitter"
+    };
+    SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+    for (int i = 0; i < 3; ++i)
+    {
+        if (i == menuIndex)
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+        }
+        else
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        }
+        SDL_RenderDebugText(renderer, 100.0f,
+            85.0f + i * 20.0f, options[i]);
+    }
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    SDL_RenderPresent(renderer);
+}
