@@ -566,7 +566,7 @@ namespace
                     ++nextSpawnIndex;
 
                     // Recherche de la plateforme associée à l'ennemi
-                    const Platform* support = nullptr;
+                    const SDL_FRect* support = nullptr;
 
                     for (const Platform& platform : platforms)
                     {
