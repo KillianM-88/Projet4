@@ -104,3 +104,33 @@ bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms)
     platforms.swap(loadedPlatforms);
     return true;
 }
+
+bool loadDoorX(const std::string& path, float& doorX)
+{
+    std::ifstream file(path);
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::string line;
+    while (std::getline(file, line))
+    {
+        std::istringstream row(line.substr(0, line.find(';')));
+        std::string key;
+        row >> key;
+        if (key != "door.x")
+        {
+            continue;
+        }
+        char equals{};
+        if (!(row >> equals >> doorX) || equals != '=' || doorX < 0.0f)
+        {
+            SDL_Log("Invalid door at line: %s", line.c_str());
+            return false;
+        }
+        return true;
+    }
+	return false;
+}

@@ -44,7 +44,7 @@ namespace
 
     // Affichage du joueur
     void drawPlayer(SDL_Renderer* renderer, const Player& player,
-        float direction, const SlimeTextures& textures, double cameraX)
+        float direction, const SlimeTextures& textures, double cameraX, const SDL_FRect& doorBounds)
     {
         constexpr float cellSize = 128.0f;
 
@@ -100,8 +100,13 @@ namespace
             cellSize
         };
 
+		float darkness = std::clamp((player.bounds.x + player.bounds.w - doorBounds.x) / doorBounds.w, 0.0f, 1.0f);
+        const Uint8 shade = static_cast<Uint8>(255.0f * (1.0f - darkness * 0.85f));
+
+        SDL_SetTextureColorMod(currentTexture, shade, shade, shade);
         drawSprite(renderer, currentTexture, cellSize,
             frameIndex, 0, destination);
+        SDL_SetTextureColorMod(currentTexture, 255, 255, 255);
     }
 
     // Animation de la chauve-souris
@@ -111,14 +116,21 @@ namespace
         constexpr float cellSize = 32.0f;
 
         int row = 3;
+		if (enemy.velocityX > 0.0f)
+		{
+			row = 1;
+		}
+
         int col = static_cast<int>((SDL_GetTicks() / 120) % 4);
 
+		constexpr float drawSize = cellSize * 2.0f;
         SDL_FRect destination{
-            enemy.bounds.x - static_cast<float>(cameraX),
-            enemy.bounds.y + enemy.bounds.h - cellSize * 2.0f,
-            cellSize * 2.0f,
-            cellSize * 2.0f
+            enemy.bounds.x - static_cast<float>(cameraX) + (enemy.bounds.w - drawSize) / 2.0f,
+            enemy.bounds.y + (enemy.bounds.h - drawSize) / 2.0f,
+            drawSize,
+            drawSize
         };
+
 
         drawSprite(renderer, batTexture, cellSize,
             col, row, destination);
@@ -156,6 +168,18 @@ bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground)
     ground.texture = loadTexture(renderer, "assets/ground.png");
 
     return ground.texture != nullptr;
+}
+
+SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer)
+{
+	SDL_Texture* platformTexture = loadTexture(renderer, "assets/sprites/platform.png");
+	return platformTexture;
+}
+
+SDL_Texture* loadDoorTexture(SDL_Renderer* renderer)
+{
+	SDL_Texture* doorTexture = loadTexture(renderer, "assets/sprites/door.png");
+	return doorTexture;
 }
 
 // Chargement des textures des ennemis
@@ -210,6 +234,9 @@ void drawScene(
     SDL_Renderer* renderer,
     const Ground& ground,
     const std::vector<Platform>& platforms,
+	SDL_Texture* platformTexture,
+    SDL_FRect doorBounds,
+	SDL_Texture* doorTexture,
     const Player& player,
     const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
@@ -267,21 +294,36 @@ void drawScene(
     }
 
     // Affichage des plateformes
-    SDL_SetRenderDrawColor(renderer, 145, 110, 75, 255);
 
     for (const Platform& platform : platforms)
     {
         SDL_FRect screenBounds = platform.bounds;
 
         screenBounds.x -= static_cast<float>(cameraX);
+		screenBounds.y -= 5.0f; // Ajustement pour éviter un petit espace
+		screenBounds.h += 5.0f; // Ajustement pour éviter un petit espace
 
-        SDL_RenderFillRect(renderer, &screenBounds);
+        SDL_RenderTexture(renderer, platformTexture, nullptr, &screenBounds);
     }
+	// Affichage de la porte
+	SDL_FRect doorScreen = doorBounds;
+	doorScreen.x -= static_cast<float>(cameraX);
+	SDL_RenderTexture(renderer, doorTexture, nullptr, &doorScreen);
 
     // Affichage de tous les ennemis
     for (const Enemy& enemy : enemies)
     {
         drawEnemy(renderer, enemy, enemyTextures, cameraX);
+    }
+
+    // DEBUG TEMPORAIRE : afficher les hitboxes en rouge
+    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    for (const Enemy& enemy : enemies)
+    {
+        if (!enemy.isAlive) continue;
+        SDL_FRect debugBox = enemy.bounds;
+        debugBox.x -= static_cast<float>(cameraX);
+        SDL_RenderRect(renderer, &debugBox);
     }
 
     // Affichage des projectiles du joueur
@@ -309,7 +351,7 @@ void drawScene(
     }
 
     // Affichage du joueur
-    drawPlayer(renderer, player, direction, textures, cameraX);
+    drawPlayer(renderer, player, direction, textures, cameraX, doorBounds);
 
     // Affichage de l'interface
     drawHud(renderer, player);

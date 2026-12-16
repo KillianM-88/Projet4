@@ -16,7 +16,7 @@ namespace
 {
     constexpr int width = 800;
     constexpr int height = 600;
-
+   
     // Gestion des entrées clavier
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed)
@@ -118,7 +118,7 @@ namespace
             return;
         }
 
-        const float currentFeetY =
+        const float currentFeetY = 
             player.bounds.y + player.bounds.h;
 
         float landingY = groundY;
@@ -178,7 +178,7 @@ namespace
         Player player{};
 
         player.bounds = {
-            100.0f,
+            0.0f,
             ground.bounds.y - 32.0f,
             40.0f,
             32.0f
@@ -220,8 +220,32 @@ namespace
             return;
         }
 
+		SDL_Texture* platformTexture = loadPlatformTexture(renderer);
+		if (!platformTexture)
+		{
+			SDL_Log("Erreur de chargement de la texture des plateformes");
+			return;
+		}
+
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
+
+        // Chargement de la porte
+		float doorX = 0.0f;
+		if (!loadDoorX("assets/levels/level01.txt", doorX))
+		{
+			SDL_Log("Erreur de chargement de la porte");
+			return;
+		}
+        SDL_Texture* doorTexture = loadDoorTexture(renderer);
+        SDL_FRect doorBounds = { doorX, ground.bounds.y - 96.0f, 80.0f, 96.0f };
+		const float levelendX = doorBounds.x + doorBounds.w;
+
+        if (!doorTexture)
+        {
+            SDL_Log("Erreur de chargement de la texture des portes");
+            return;
+        }
 
         // Initialisation des différents tableaux dynamiques
         std::size_t nextSpawnIndex = 0;
@@ -272,7 +296,7 @@ namespace
                 player,
                 direction,
                 deltaTime,
-                static_cast<float>(width)
+                levelendX
             );
 
             // Gestion du saut et des plateformes
@@ -287,8 +311,8 @@ namespace
 
             // Centrage de la caméra sur le joueur
             const double cameraX =
-                player.bounds.x + player.bounds.w / 2.0
-                - width / 2.0;
+                std::min(static_cast<double>(levelendX - width), 
+                    std::max(0.0, player.bounds.x + player.bounds.w / 2.0 - width / 2.0));
 
             const float cameraRight =
                 static_cast<float>(cameraX + width);
@@ -326,7 +350,16 @@ namespace
 
                 const SDL_FRect& p = support->bounds;
 
-                if (p.w < enemySize)
+                // Création de l'ennemi
+                Enemy newEnemy{};
+
+                newEnemy.type = spawn.type;
+                newEnemy.species = EnemySpecies::Bat;
+
+                constexpr float width_rect = 36.0f;
+                constexpr float height_rect = 28.0f;
+
+                if (p.w < width_rect)
                 {
                     SDL_Log("Platform too narrow for enemy: %s",
                         support->id.c_str());
@@ -334,15 +367,9 @@ namespace
                     continue;
                 }
 
-                // Création de l'ennemi
-                Enemy newEnemy{};
-
-                newEnemy.type = spawn.type;
-                newEnemy.species = EnemySpecies::Bat;
-
                 // Limites de déplacement sur la plateforme
                 newEnemy.patrolLeft = p.x;
-                newEnemy.patrolRight = p.x + p.w - enemySize;
+                newEnemy.patrolRight = p.x + p.w - width_rect;
                 newEnemy.patrolsPlatform = true;
 
                 // Position d'apparition de l'ennemi
@@ -354,9 +381,9 @@ namespace
 
                 newEnemy.bounds = {
                     spawnX,
-                    p.y - enemySize,
-                    enemySize,
-                    enemySize
+                    p.y - height_rect,
+                    width_rect,
+                    height_rect
                 };
 
                 // Évite que l'ennemi oscillant traverse sa plateforme
@@ -560,6 +587,13 @@ namespace
                 }
             }
 
+			// Vérification de la collision entre le joueur et la porte
+			if (player.bounds.x + player.bounds.w >= doorBounds.x + doorBounds.w - 4.0f && player.isGrounded)
+			{
+				SDL_Log("Level completed!");
+				break;
+			}
+
             // Arrêt du jeu lorsque le joueur meurt
             if (player.health <= 0)
             {
@@ -571,6 +605,9 @@ namespace
                 renderer,
                 ground,
                 platforms,
+                platformTexture,
+                doorBounds,
+                doorTexture,
                 player,
                 enemies,
                 projectiles,

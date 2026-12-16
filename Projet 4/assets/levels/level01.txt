@@ -2,20 +2,20 @@ level.title = "Level 01";
 level.scrollSpeed = 120;
 
 # Plateforme : id x y largeur hauteur
-platform = platform_01 450 450 180 20;
-platform = platform_02 850 370 180 20;
-platform = platform_03 1300 470 210 20;
-platform = platform_04 1750 390 170 20;
-platform = platform_05 2150 300 240 20;
-platform = platform_06 2650 430 230 20;
-platform = platform_07 3150 350 170 20;
-platform = platform_08 3600 460 220 20;
-platform = platform_09 4100 380 200 20;
-platform = platform_10 4550 290 220 20;
-platform = platform_11 5050 420 260 20;
-platform = platform_12 5600 340 220 20;
-platform = platform_13 6100 460 190 20;
-
+platform = platform_01 450 450 180 30;
+platform = platform_02 850 370 180 30;
+platform = platform_03 1300 470 210 30;
+platform = platform_04 1750 390 170 30;
+platform = platform_05 2150 300 240 30;
+platform = platform_06 2650 430 230 30;
+platform = platform_07 3150 350 170 30;
+platform = platform_08 3600 460 220 30;
+platform = platform_09 4100 380 200 30;
+platform = platform_10 4550 290 220 30;
+platform = platform_11 5050 420 260 30;
+platform = platform_12 5600 340 220 30;
+platform = platform_13 6100 460 190 30;
+platform = platform_14 6600 370 240 30;
 
 
 # Ennemi : type distance vague plateforme
@@ -40,11 +40,10 @@ enemy.spawn = aimed 5100 6 platform_11;
 enemy.spawn = straight 5100 0 platform_11;
 enemy.spawn = straight 5650 5 platform_12;
 enemy.spawn = oscillating 6150 7 platform_13;
+enemy.spawn = aimed 6650 3 platform_14;
 
-# Escalier : distance de son pied, entree du pied, nombre de marches
-stairs.start = 7000 7;
-stairs.number = 7;
 
-# L'escalier se debloque apres les apparitions et la fin des ennemis actifs.
-level.unlockStairsWhen = allSpawnsTriggeredAndNoActiveEnemies;
-level.endWhen = playerReachesStairTop;
+# Porte : distance de son pied, entree du pied
+door.x = 7000;
+
+level.endWhen = playerReachesDoor;

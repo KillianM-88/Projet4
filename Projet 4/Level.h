@@ -20,4 +20,4 @@ struct EnemySpawn
 
 bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns);
 bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms);
-
+bool loadDoorX(const std::string& path, float& doorX);

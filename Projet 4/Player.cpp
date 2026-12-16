@@ -2,11 +2,22 @@
 #include <algorithm>
 
 void movePlayer(Player& player, float direction,
-    float deltaTime, float screenWidth)
+    float deltaTime, float levelendX)
 {
     constexpr float moveSpeed = 200.0f;
 
     player.bounds.x += direction * moveSpeed * deltaTime;
+
+	if (player.bounds.x < 0.0f)
+	{
+		player.bounds.x = 0.0f;
+	}
+
+	if (player.bounds.x + player.bounds.w > levelendX)
+	{
+		player.bounds.x = levelendX - player.bounds.w;
+	}
+
 }
 
 void updateJump(Player& player, bool jumpPressed,
