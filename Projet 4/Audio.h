@@ -11,10 +11,13 @@ struct Sound
 struct GameAudio
 {
 	Sound attackSound;
-	/*
-	* 	Sound jumpSound;
-	Sound attackSound;
+	Sound jumpSound;
 	Sound damageSound;
+	Sound Music;
+
+	/*
+	* 	
+	
 	Sound deathSound;
 	Sound bossDeathSound;
 	Sound bossAttackSound;

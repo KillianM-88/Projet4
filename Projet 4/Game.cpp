@@ -1296,6 +1296,7 @@ namespace
                         {
                             --player.health;
 
+
                             player.invincibilityTimer = 1.0f;
 
                             SDL_Log("Player health: %d", player.health);

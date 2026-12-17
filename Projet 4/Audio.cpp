@@ -64,15 +64,18 @@ void freeSound(Sound& sound)
 bool loadGameAudio(GameAudio& audio)
 {
 	bool attackOk = loadSound(audio.attackSound, "assets/audio/shoot.wav");
-	// bool damageOk = loadSound(audio.damageSound, "assets/audio/damage.wav");
-	// bool jumpOk   = loadSound(audio.jumpSound,   "assets/audio/jump.wav");
-	// bool musicOk  = loadSound(audio.backgroundMusic, "assets/audio/music.wav");
+	bool jumpOk   = loadSound(audio.jumpSound,   "assets/audio/shoot.wav");
+	bool damageOk = loadSound(audio.damageSound, "assets/audio/shoot.wav");
+	bool musicOk  = loadSound(audio.Music, "assets/audio/shoot.wav");
 
-	return attackOk;
+	return attackOk && jumpOk && damageOk && musicOk;
 	// Plus tard : return attackOk && damageOk && jumpOk && musicOk;
 }
 
 void freeGameAudio(GameAudio& audio)
 {
 	freeSound(audio.attackSound);
+	freeSound(audio.jumpSound);
+	freeSound(audio.damageSound);
+	freeSound(audio.Music);
 }
