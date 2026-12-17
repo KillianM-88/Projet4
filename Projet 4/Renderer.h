@@ -60,7 +60,7 @@ void drawHud(
 );
 
 
-void drawMainMenu(SDL_Renderer* renderer, int menuIndex);
+void drawMainMenu(SDL_Renderer* renderer, int menuIndex, int level, bool loadError);
 void drawControls(SDL_Renderer* renderer);
 void drawPausedMenu(SDL_Renderer* renderer, int menuIndex);
 

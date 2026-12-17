@@ -9,7 +9,7 @@ bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
     std::ifstream file(path);
     if (!file)
     {
-        SDL_Log("Cannot open level: %s", path.c_str());
+        SDL_Log("Impossible d'ouvrir le fichier %s", path.c_str());
         return false;
     }
 
@@ -39,27 +39,33 @@ bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
         if (!(row >> equals >> speciesName >> typeName >> spawn.distance >> spawn.entry
             >> spawn.platformId) || equals != '=')
         {
-            SDL_Log("Invalid enemy.spawn at line %d", lineNumber);
+            SDL_Log("%s, ligne %d : format attendu enemy.spawn = espece type distance entree support;", path.c_str(), lineNumber);
             return false;
         }
 
 		if (!parseEnemySpecies(speciesName, spawn.species))
 		{
-			SDL_Log("Unknown enemy species '%s' at line %d",
-				speciesName.c_str(), lineNumber);
+			SDL_Log("%s, ligne %d : espece inconnue dans enemy.spawn : %s",
+                path.c_str(), lineNumber, speciesName.c_str());
 			return false;
 		}
 
         if (!parseEnemyType(typeName, spawn.type))
         {
-            SDL_Log("Unknown enemy type '%s' at line %d",
-                typeName.c_str(), lineNumber);
+            SDL_Log("%s, ligne %d : type inconnu dans enemy.spawn : %s",
+                path.c_str(), lineNumber, typeName.c_str());
             return false;
         }
 
-        if (spawn.distance < 0 || spawn.entry < 0 || spawn.entry > 7)
+        if (spawn.distance < 0)
         {
-            SDL_Log("Invalid spawn distance or entry at line %d", lineNumber);
+            SDL_Log("%s, ligne %d : distance negative dans enemy.spawn (%d)", path.c_str(), lineNumber, spawn.distance);
+            return false;
+        }
+
+        if (spawn.entry < 0 || spawn.entry > 7)
+        {
+            SDL_Log("%s, ligne %d : entree %d invalide, valeur attendue de 0 a 7", path.c_str(), lineNumber, spawn.entry);
             return false;
         }
 
@@ -75,7 +81,7 @@ bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms)
     std::ifstream file(path);
     if (!file)
     {
-        SDL_Log("Cannot open level: %s", path.c_str());
+        SDL_Log("Impossible d'ouvrir le fichier %s", path.c_str());
         return false;
     }
 
@@ -102,9 +108,15 @@ bool loadPlatforms(const std::string& path, std::vector<Platform>& platforms)
 
         if (!(row >> equals >> platform.id >> bounds.x >> bounds.y
             >> bounds.w >> bounds.h) ||
-            equals != '=' || bounds.w <= 0.0f || bounds.h <= 0.0f)
+            equals != '=')
         {
-            SDL_Log("Invalid platform at line %d", lineNumber);
+            SDL_Log("%s, ligne %d : format attendu platform = id x y largeur hauteur;", path.c_str(), lineNumber);
+            return false;
+        }
+
+        if (bounds.w <= 0.0f || bounds.h <= 0.0f)
+        {
+            SDL_Log("%s, ligne %d : platform %s, largeur et hauteur attendues > 0", path.c_str(), lineNumber, platform.id.c_str());
             return false;
         }
 
@@ -120,13 +132,15 @@ bool loadDoorX(const std::string& path, float& doorX)
     std::ifstream file(path);
     if (!file)
     {
-        SDL_Log("Cannot open level: %s", path.c_str());
+        SDL_Log("Impossible d'ouvrir le fichier %s", path.c_str());
         return false;
     }
 
     std::string line;
+    int lineNumber = 0;
     while (std::getline(file, line))
     {
+        ++lineNumber;
         std::istringstream row(line.substr(0, line.find(';')));
         std::string key;
         row >> key;
@@ -137,12 +151,13 @@ bool loadDoorX(const std::string& path, float& doorX)
         char equals{};
         if (!(row >> equals >> doorX) || equals != '=' || doorX < 0.0f)
         {
-            SDL_Log("Invalid door at line: %s", line.c_str());
+            SDL_Log("%s, ligne %d : door.x attend un nombre >= 0 apres le signe =", path.c_str(), lineNumber);
             return false;
         }
         return true;
     }
-	return false;
+    SDL_Log("%s : door.x manquant", path.c_str());
+    return false;
 }
 
 bool loadGaps(const std::string& path, std::vector<Gap>& gaps)
@@ -150,7 +165,7 @@ bool loadGaps(const std::string& path, std::vector<Gap>& gaps)
     std::ifstream file(path);
     if (!file)
     {
-        SDL_Log("Cannot open level: %s", path.c_str());
+        SDL_Log("Impossible d'ouvrir le fichier %s", path.c_str());
         return false;
     }
 
@@ -177,13 +192,13 @@ bool loadGaps(const std::string& path, std::vector<Gap>& gaps)
 
        if (!(row >> equals >> gap.x >> gap.width) || equals != '=')
         { 
-        SDL_Log("Invalid gap at line %d", lineNumber);
+        SDL_Log("%s, ligne %d : format attendu gap = x largeur;", path.c_str(), lineNumber);
         return false;
         }
        
        if (gap.x < 0.0f || gap.width <= 0.0f)
        {
-           SDL_Log("Invalid gap dimensions at line %d", lineNumber);
+           SDL_Log("%s, ligne %d : gap attend x >= 0 et largeur > 0", path.c_str(), lineNumber);
            return false;
        }
 
@@ -200,7 +215,7 @@ bool loadLevelTitle(const std::string& path, std::string& levelTitle)
 
     if (!file)
     {
-        SDL_Log("Cannot open level: %s", path.c_str());
+        SDL_Log("Impossible d'ouvrir le fichier %s", path.c_str());
         return false;
     }
 
@@ -226,7 +241,7 @@ bool loadLevelTitle(const std::string& path, std::string& levelTitle)
 
         if (!(row >> equals) || equals != '=')
         {
-            SDL_Log("Erreur dans %s, ligne %d : signe = attendu",
+            SDL_Log("%s, ligne %d : signe = attendu apres level.title",
                 path.c_str(), lineNumber);
             return false;
         }
@@ -238,7 +253,7 @@ bool loadLevelTitle(const std::string& path, std::string& levelTitle)
             !(row >> std::quoted(levelTitle)) ||
             levelTitle.empty())
         {
-            SDL_Log("Erreur dans %s, ligne %d : titre invalide",
+            SDL_Log("%s, ligne %d : level.title attend un titre non vide entre guillemets",
                 path.c_str(), lineNumber);
             return false;
         }
@@ -247,6 +262,7 @@ bool loadLevelTitle(const std::string& path, std::string& levelTitle)
         return true;
     }
 
+    SDL_Log("%s : level.title manquant", path.c_str());
     return false;
 }
 
@@ -255,7 +271,7 @@ bool loadLevelEndWhen(const std::string& path, std::string& levelEndWhen)
     std::ifstream file(path);
     if (!file)
     {
-        SDL_Log("Cannot open level: %s", path.c_str());
+        SDL_Log("Impossible d'ouvrir le fichier %s", path.c_str());
         return false;
     }
 
@@ -280,7 +296,7 @@ bool loadLevelEndWhen(const std::string& path, std::string& levelEndWhen)
         if (equals != '=' || row.fail() || row.eof() ||
             (levelEndWhen != "playerReachesDoor" && levelEndWhen != "bossDefeated"))
         {
-            SDL_Log("%s, ligne %d : level.endWhen invalide", path.c_str(), lineNumber);
+            SDL_Log("%s, ligne %d : format attendu level.endWhen = playerReachesDoor; ou level.endWhen = bossDefeated;", path.c_str(), lineNumber);
             return false;
         }
         return true;
@@ -295,7 +311,7 @@ bool loadScrollSpeed(const std::string& path, float& scrollSpeed)
     std::ifstream file(path);
     if (!file)
     {
-        SDL_Log("Cannot open level: %s", path.c_str());
+        SDL_Log("Impossible d'ouvrir le fichier %s", path.c_str());
         return false;
     }
 
@@ -317,7 +333,7 @@ bool loadScrollSpeed(const std::string& path, float& scrollSpeed)
         if (!(row >> equals >> scrollSpeed >> end) ||
             equals != '=' || end != ';' || scrollSpeed <= 0.0f)
         {
-            SDL_Log("%s, ligne %d : level.scrollSpeed invalide", path.c_str(), lineNumber);
+            SDL_Log("%s, ligne %d : format attendu level.scrollSpeed = vitesse; avec vitesse > 0", path.c_str(), lineNumber);
             return false;
         }
         return true;

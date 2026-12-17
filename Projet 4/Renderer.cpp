@@ -734,7 +734,7 @@ void drawScene(
 
 
 // Affichage du menu principal
-void drawMainMenu(SDL_Renderer* renderer, int menuIndex)
+void drawMainMenu(SDL_Renderer* renderer, int menuIndex, int level, bool loadError)
 {
     // Couleur de fond du menu
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
@@ -776,7 +776,17 @@ void drawMainMenu(SDL_Renderer* renderer, int menuIndex)
     // Rétablissement de l'échelle normale
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 
-    // Présentation du rendu
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+    if (loadError)
+    {
+        SDL_SetRenderDrawColor(renderer, 255, 130, 110, 255);
+        SDL_RenderDebugText(renderer, 32, 215, "Erreur de chargement. Voir la console.");
+        SDL_RenderDebugText(renderer, 32, 230, "Corrige le fichier TXT puis appuie sur R.");
+    }
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    std::string message = "R : Recharger le niveau " + std::to_string(level);
+    SDL_RenderDebugText(renderer, 96, 258, message.c_str());
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
     SDL_RenderPresent(renderer);
 }
 
@@ -845,8 +855,11 @@ void drawPausedMenu(SDL_Renderer* renderer, int menuIndex)
 	}
 	// Rétablissement de l'échelle normale
 	SDL_SetRenderScale(renderer, 1.0f, 1.0f);
-	// Présentation du rendu
-	SDL_RenderPresent(renderer);
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_RenderDebugText(renderer, 96, 258, "R : Recharger le niveau");
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    SDL_RenderPresent(renderer);
 }
 
 void drawGameOver(SDL_Renderer* renderer,
