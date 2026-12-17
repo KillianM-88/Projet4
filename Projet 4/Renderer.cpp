@@ -230,6 +230,22 @@ namespace
             &destination
         );
 
+        if (boss.hitFlashTimer > 0.0f)
+        {
+            SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_ADD); // mélange de pixel d'une texture deja affiché a l'écran
+            SDL_SetTextureAlphaMod(currentTexture, 255);
+
+            SDL_RenderTexture(
+                renderer,
+                currentTexture,
+                &source,
+                &destination
+            );
+
+            
+            SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_BLEND);
+        }
+
         // Rétablissement de l'opacité normale
         SDL_SetTextureAlphaMod(currentTexture, 255);
     }
@@ -661,16 +677,6 @@ void drawScene(
     for (const Enemy& enemy : enemies)
     {
         drawEnemy(renderer, enemy, enemyTextures, cameraX);
-    }
-
-    // DEBUG TEMPORAIRE : afficher les hitboxes en rouge
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-    for (const Enemy& enemy : enemies)
-    {
-        if (!enemy.isAlive) continue;
-        SDL_FRect debugBox = enemy.bounds;
-        debugBox.x -= static_cast<float>(cameraX);
-        SDL_RenderRect(renderer, &debugBox);
     }
 
     // Affichage du boss

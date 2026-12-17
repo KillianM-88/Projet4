@@ -1214,7 +1214,7 @@ namespace
                     bool hitEnemy = false;
 
                     // Collision entre un projectile du joueur et le boss
-                    if (arenaLocked && boss.isAlive &&
+                    if (arenaLocked && boss.isAlive && !boss.isDying &&
                         SDL_HasRectIntersectionFloat(
                             &it->bounds, &boss.bounds))
                     {
@@ -1228,7 +1228,9 @@ namespace
                         // Vérification de la mort du boss
                         if (boss.health <= 0)
                         {
-                            boss.isAlive = false;
+
+                            boss.isDying = true;
+                            boss.deathTimer = 2.0f;
 
                             // Récompense pour la victoire contre le boss
                             player.score += 1000;
@@ -1302,6 +1304,7 @@ namespace
                 // Collision directe entre le joueur et le boss
                 if (arenaLocked &&
                     boss.isAlive &&
+                    !boss.isDying &&
                     player.health > 0 &&
                     player.invincibilityTimer <= 0.0f &&
                     SDL_HasRectIntersectionFloat(

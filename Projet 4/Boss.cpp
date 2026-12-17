@@ -13,6 +13,11 @@ void updateBoss(
         return;
     }
 
+    if (boss.hitFlashTimer > 0.0f)
+    {
+        boss.hitFlashTimer -= deltaTime;
+    }
+
     // Déplacement vertical du dragon
     boss.bounds.y += boss.velocityY * deltaTime;
 
