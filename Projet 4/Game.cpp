@@ -407,6 +407,7 @@ namespace
         constexpr int startingLevel = 1; 
         int currentLevel = startingLevel;
         std::string levelTitle;
+        std::string levelEndWhen;
 
         // Données du niveau
         std::vector<EnemySpawn> spawns;
@@ -416,7 +417,7 @@ namespace
         float doorX = 0.0f;
 
         // Chargement du niveau
-        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle))
+        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen))
         {
             SDL_Log("Erreur de chargement du niveau %d", currentLevel);
             return;
@@ -535,7 +536,7 @@ namespace
                 currentLevel = startingLevel;
 
                 // Rechargement des données du premier niveau
-                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle))
+                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen))
                 {
                     SDL_Log("Erreur de chargement du niveau %d", currentLevel);
                     return;
@@ -608,7 +609,7 @@ namespace
                 );
 
                 // Détection de l'entrée dans l'arène
-                if (currentLevel == 2 &&
+                if (levelEndWhen == "bossDefeated" &&
                     !arenaLocked &&
                     player.bounds.x >= arenaStart)
                 {
@@ -1329,7 +1330,7 @@ namespace
                 }
 
                 // Victoire après la mort du dragon
-                if (arenaLocked && !boss.isAlive && player.health > 0)
+                if (levelEndWhen == "bossDefeated" && arenaLocked && !boss.isAlive && player.health > 0)
                 {
                     gameState = GameState::VICTORY;
                     menuIndex = 0;
@@ -1337,14 +1338,14 @@ namespace
                 }
 
                 // Passage au niveau suivant
-                if (currentLevel == 1 &&
+                if (levelEndWhen == "playerReachesDoor" &&
                     player.bounds.x + player.bounds.w >= levelendX - 4.0f &&
                     player.isGrounded)
                 {
                     currentLevel++;
 
                     // Chargement du nouveau niveau
-                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle))
+                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen))
                     {
                         SDL_Log("Erreur de chargement du niveau %d", currentLevel);
                         return;

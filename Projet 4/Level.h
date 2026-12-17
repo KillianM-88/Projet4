@@ -39,5 +39,6 @@ bool loadLevel(
 	std::vector<Platform>& platforms,
 	std::vector<Gap>& gaps,
 	float& doorX,
-	std::string& levelTitle
+	std::string& levelTitle,
+    std::string& levelEndWhen
 );

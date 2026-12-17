@@ -490,7 +490,8 @@ void drawHud(
         SDL_SetRenderScale(renderer, 1.0f, 1.0f);
     }
 
-    // Affichage permanent du niveau actuel
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+
     float titleX = 200.0f - levelTitle.size() * 4.0f;
 
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
@@ -498,11 +499,10 @@ void drawHud(
     SDL_RenderDebugText(
         renderer,
         titleX,
-        34.0f,
+        35.0f,
         levelTitle.c_str()
     );
 
-    // Rétablissement de l'échelle normale
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 }
 

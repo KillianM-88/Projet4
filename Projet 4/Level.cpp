@@ -250,13 +250,54 @@ bool loadLevelTitle(const std::string& path, std::string& levelTitle)
     return false;
 }
 
+bool loadLevelEndWhen(const std::string& path, std::string& levelEndWhen)
+{
+    std::ifstream file(path);
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::string line;
+    int lineNumber = 0;
+    while (std::getline(file, line))
+    {
+        ++lineNumber;
+        std::istringstream row(line);
+        std::string key;
+        row >> key;
+        if (key != "level.endWhen")
+        {
+            continue;
+        }
+
+        char equals{};
+
+        row >> equals;
+        row >> std::ws;
+        std::getline(row, levelEndWhen, ';');
+        if (equals != '=' || row.fail() || row.eof() ||
+            (levelEndWhen != "playerReachesDoor" && levelEndWhen != "bossDefeated"))
+        {
+            SDL_Log("%s, ligne %d : level.endWhen invalide", path.c_str(), lineNumber);
+            return false;
+        }
+        return true;
+    }
+
+    SDL_Log("%s : level.endWhen manquant", path.c_str());
+    return false;
+}
+
 bool loadLevel(
     int currentLevel,
     std::vector<EnemySpawn>& spawns,
     std::vector<Platform>& platforms,
     std::vector<Gap>& gaps,
     float& doorX,
-    std::string& levelTitle)
+    std::string& levelTitle,
+    std::string& levelEndWhen)
 {
     // Construction du chemin du niveau
     const std::string levelPath =
@@ -293,6 +334,11 @@ bool loadLevel(
     
     // Chargement du titre du niveau
     if (!loadLevelTitle(levelPath, levelTitle))
+    {
+        return false;
+    }
+
+    if (!loadLevelEndWhen(levelPath, levelEndWhen))
     {
         return false;
     }
