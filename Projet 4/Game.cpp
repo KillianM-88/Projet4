@@ -408,6 +408,8 @@ namespace
         int currentLevel = startingLevel;
         std::string levelTitle;
         std::string levelEndWhen;
+        float scrollSpeed = 0.0f;
+        double cameraX = 0.0;
 
         // Données du niveau
         std::vector<EnemySpawn> spawns;
@@ -417,7 +419,7 @@ namespace
         float doorX = 0.0f;
 
         // Chargement du niveau
-        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen))
+        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen, scrollSpeed))
         {
             SDL_Log("Erreur de chargement du niveau %d", currentLevel);
             return;
@@ -534,9 +536,10 @@ namespace
 
                 // Retour au premier niveau
                 currentLevel = startingLevel;
+                cameraX = 0.0;
 
                 // Rechargement des données du premier niveau
-                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen))
+                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen, scrollSpeed))
                 {
                     SDL_Log("Erreur de chargement du niveau %d", currentLevel);
                     return;
@@ -720,8 +723,6 @@ namespace
                 }
 
                 // Gestion de la caméra
-                double cameraX = 0.0;
-
                 if (arenaLocked)
                 {
                     // Caméra fixe pendant le combat du boss
@@ -730,11 +731,15 @@ namespace
                 else
                 {
                     // Caméra centrée sur le joueur
-                    cameraX = std::clamp(
+                    const double targetX = std::clamp(
                         player.bounds.x + player.bounds.w / 2.0 - width / 2.0,
                         0.0,
                         std::max(0.0, static_cast<double>(levelendX - width))
                     );
+
+                    const double step = scrollSpeed * deltaTime;
+                    cameraX += std::clamp(targetX - cameraX, -step, step);
+                    cameraX = std::clamp(cameraX, targetX - 80.0, targetX + 80.0);
                 }
 
                 // Bord droit de la caméra
@@ -1345,7 +1350,7 @@ namespace
                     currentLevel++;
 
                     // Chargement du nouveau niveau
-                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen))
+                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen, scrollSpeed))
                     {
                         SDL_Log("Erreur de chargement du niveau %d", currentLevel);
                         return;
@@ -1359,6 +1364,7 @@ namespace
                     nextSpawnIndex = 0;
 
                     // Repositionnement du joueur
+                    cameraX = 0.0;
                     player.bounds.x = 0.0f;
                     player.bounds.y = ground.bounds.y - player.bounds.h;
 

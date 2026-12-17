@@ -40,5 +40,6 @@ bool loadLevel(
 	std::vector<Gap>& gaps,
 	float& doorX,
 	std::string& levelTitle,
-    std::string& levelEndWhen
+    std::string& levelEndWhen,
+    float& scrollSpeed
 );

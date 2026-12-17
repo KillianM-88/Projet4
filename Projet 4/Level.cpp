@@ -290,6 +290,43 @@ bool loadLevelEndWhen(const std::string& path, std::string& levelEndWhen)
     return false;
 }
 
+bool loadScrollSpeed(const std::string& path, float& scrollSpeed)
+{
+    std::ifstream file(path);
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::string line;
+    int lineNumber = 0;
+    while (std::getline(file, line))
+    {
+        ++lineNumber;
+        std::istringstream row(line);
+        std::string key;
+        row >> key;
+        if (key != "level.scrollSpeed")
+        {
+            continue;
+        }
+
+        char equals{};
+        char end{};
+        if (!(row >> equals >> scrollSpeed >> end) ||
+            equals != '=' || end != ';' || scrollSpeed <= 0.0f)
+        {
+            SDL_Log("%s, ligne %d : level.scrollSpeed invalide", path.c_str(), lineNumber);
+            return false;
+        }
+        return true;
+    }
+
+    SDL_Log("%s : level.scrollSpeed manquant", path.c_str());
+    return false;
+}
+
 bool loadLevel(
     int currentLevel,
     std::vector<EnemySpawn>& spawns,
@@ -297,7 +334,8 @@ bool loadLevel(
     std::vector<Gap>& gaps,
     float& doorX,
     std::string& levelTitle,
-    std::string& levelEndWhen)
+    std::string& levelEndWhen,
+    float& scrollSpeed)
 {
     // Construction du chemin du niveau
     const std::string levelPath =
@@ -343,6 +381,12 @@ bool loadLevel(
         return false;
     }
 
+    if (!loadScrollSpeed(levelPath, scrollSpeed))
+    {
+        return false;
+    }
+
+    SDL_Log("Level scrollSpeed: %.2f", scrollSpeed);
     SDL_Log("Level title: %s", levelTitle.c_str());
     SDL_Log("Level endWhen: %s", levelEndWhen.c_str());
 
