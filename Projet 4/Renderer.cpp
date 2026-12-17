@@ -212,7 +212,18 @@ namespace
         };
 
         // Clignotement avant une attaque
-        if (boss.isPreparingAttack)
+       // Disparition progressive du dragon
+        if (boss.isDying)
+        {
+            const float progress = boss.deathTimer / 2.0f;
+
+            const Uint8 opacity =
+                static_cast<Uint8>(255.0f * progress);
+
+            SDL_SetTextureAlphaMod(currentTexture, opacity);
+        }
+        // Clignotement avant une attaque
+        else if (boss.isPreparingAttack)
         {
             const Uint64 flash = (timeMs / 100) % 2;
 
@@ -230,9 +241,10 @@ namespace
             &destination
         );
 
-        if (boss.hitFlashTimer > 0.0f)
+        // Flash lumineux après un impact
+        if (!boss.isDying && boss.hitFlashTimer > 0.0f)
         {
-            SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_ADD); // mélange de pixel d'une texture deja affiché a l'écran
+            SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_ADD);
             SDL_SetTextureAlphaMod(currentTexture, 255);
 
             SDL_RenderTexture(
@@ -242,12 +254,12 @@ namespace
                 &destination
             );
 
-            
             SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_BLEND);
         }
 
         // Rétablissement de l'opacité normale
         SDL_SetTextureAlphaMod(currentTexture, 255);
+
     }
 
     // Affichage de l'ennemi selon son espèce

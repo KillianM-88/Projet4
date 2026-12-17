@@ -21,6 +21,12 @@ void updateBoss(
         
         boss.bounds.y += 80.0f * deltaTime;
 
+        if (boss.deathTimer <= 0.0f)
+        {
+            boss.isAlive = false;
+            boss.isDying = false;
+        }
+
         return;
     }
 

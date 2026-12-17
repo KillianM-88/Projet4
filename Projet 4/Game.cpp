@@ -404,7 +404,7 @@ namespace
         }
 
         // Numéro du niveau actuel
-        constexpr int startingLevel = 1; 
+        constexpr int startingLevel = 2; 
         int currentLevel = startingLevel;
 
         // Données du niveau
@@ -1231,6 +1231,8 @@ namespace
 
                             boss.isDying = true;
                             boss.deathTimer = 2.0f;
+
+                            enemyProjectiles.clear();
 
                             // Récompense pour la victoire contre le boss
                             player.score += 1000;
