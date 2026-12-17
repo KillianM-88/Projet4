@@ -13,6 +13,17 @@ void updateBoss(
         return;
     }
 
+    if (boss.isDying)
+    {
+        
+        boss.deathTimer -= deltaTime;
+
+        
+        boss.bounds.y += 80.0f * deltaTime;
+
+        return;
+    }
+
     if (boss.hitFlashTimer > 0.0f)
     {
         boss.hitFlashTimer -= deltaTime;
