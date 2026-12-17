@@ -406,6 +406,7 @@ namespace
         // Numéro du niveau actuel
         constexpr int startingLevel = 1; 
         int currentLevel = startingLevel;
+        std::string levelTitle;
 
         // Données du niveau
         std::vector<EnemySpawn> spawns;
@@ -415,7 +416,7 @@ namespace
         float doorX = 0.0f;
 
         // Chargement du niveau
-        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle))
         {
             SDL_Log("Erreur de chargement du niveau %d", currentLevel);
             return;
@@ -534,7 +535,7 @@ namespace
                 currentLevel = startingLevel;
 
                 // Rechargement des données du premier niveau
-                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle))
                 {
                     SDL_Log("Erreur de chargement du niveau %d", currentLevel);
                     return;
@@ -1343,7 +1344,7 @@ namespace
                     currentLevel++;
 
                     // Chargement du nouveau niveau
-                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle))
                     {
                         SDL_Log("Erreur de chargement du niveau %d", currentLevel);
                         return;

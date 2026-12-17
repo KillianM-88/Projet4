@@ -2,6 +2,7 @@
 #include <fstream>
 #include <sstream>
 #include <filesystem>
+#include <iomanip>
 
 bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
 {
@@ -193,12 +194,69 @@ bool loadGaps(const std::string& path, std::vector<Gap>& gaps)
     return true;
 }
 
+bool loadLevelTitle(const std::string& path, std::string& levelTitle)
+{
+    std::ifstream file(path);
+
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::string line;
+    int lineNumber = 0;
+
+    while (std::getline(file, line))
+    {
+        ++lineNumber;
+
+        std::istringstream row(line);
+
+        std::string key;
+        row >> key;
+
+        if (key != "level.title")
+        {
+            continue;
+        }
+
+        // Lecture du signe égal
+        char equals{};
+
+        if (!(row >> equals) || equals != '=')
+        {
+            SDL_Log("Erreur dans %s, ligne %d : signe = attendu",
+                path.c_str(), lineNumber);
+            return false;
+        }
+
+     
+        row >> std::ws;
+
+        if (row.peek() != '"' ||
+            !(row >> std::quoted(levelTitle)) ||
+            levelTitle.empty())
+        {
+            SDL_Log("Erreur dans %s, ligne %d : titre invalide",
+                path.c_str(), lineNumber);
+            return false;
+        }
+
+        // Chargement réussi
+        return true;
+    }
+
+    return false;
+}
+
 bool loadLevel(
     int currentLevel,
     std::vector<EnemySpawn>& spawns,
     std::vector<Platform>& platforms,
     std::vector<Gap>& gaps,
-    float& doorX)
+    float& doorX,
+    std::string& levelTitle)
 {
     // Construction du chemin du niveau
     const std::string levelPath =
@@ -232,5 +290,16 @@ bool loadLevel(
     {
         return false;
     }
+    
+    // Chargement du titre du niveau
+    if (!loadLevelTitle(levelPath, levelTitle))
+    {
+        return false;
+    }
+
+    SDL_Log("Level title: %s", levelTitle.c_str());
+
     return true;
+
+    
 }
