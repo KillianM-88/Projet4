@@ -411,7 +411,7 @@ namespace
         }
 
         // Numéro du niveau actuel
-        constexpr int startingLevel = 2; // Mettre 1 pour la version finale
+        constexpr int startingLevel = 1; 
         int currentLevel = startingLevel;
 
         // Données du niveau
