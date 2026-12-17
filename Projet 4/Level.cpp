@@ -344,6 +344,7 @@ bool loadLevel(
     }
 
     SDL_Log("Level title: %s", levelTitle.c_str());
+    SDL_Log("Level endWhen: %s", levelEndWhen.c_str());
 
     return true;
 
