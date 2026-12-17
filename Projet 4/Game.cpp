@@ -200,13 +200,6 @@ namespace
                 {
                     shootPressed = true;
                 }
-
-                if (gameState == GameState::PLAYING &&
-                    event.key.scancode == SDL_SCANCODE_F8)
-                {
-                    gameState = GameState::VICTORY;
-                    menuIndex = 0;
-                }
             }
         }
 
