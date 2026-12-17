@@ -157,6 +157,7 @@ copy/Y "C:\Dev\SDL3\lib\x64\SDL3.dll"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Audio.cpp" />
     <ClCompile Include="Boss.cpp" />
     <ClCompile Include="Dungeon.cpp" />
     <ClCompile Include="Enemy.cpp" />
@@ -169,6 +170,7 @@ copy/Y "C:\Dev\SDL3\lib\x64\SDL3.dll"</Command>
     <ClCompile Include="Renderer.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Audio.h" />
     <ClInclude Include="Boss.h" />
     <ClInclude Include="Dungeon.h" />
     <ClInclude Include="Enemy.h" />

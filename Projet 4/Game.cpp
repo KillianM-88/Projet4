@@ -7,6 +7,7 @@
 #include "Level.h"
 #include "Dungeon.h"
 #include "Boss.h"
+#include "Audio.h"
 
 #include <array>
 #include <cstddef>
@@ -358,7 +359,8 @@ namespace
         SDL_Renderer* renderer,
         const SlimeTextures& textures,
         const EnemyTextures& enemyTextures,
-        const BossTextures& bossTextures)
+        const BossTextures& bossTextures,
+        const GameAudio& audio)
     {
         // Initialisation du sol
         Ground ground{};
@@ -1137,6 +1139,8 @@ namespace
                     projectile.velocityY = aimY * axisSpeed;
 
                     projectiles.push_back(projectile);
+                    playSound(audio.attackSound);
+
                 }
 
                 // Mise à jour des projectiles du joueur
@@ -1435,7 +1439,7 @@ namespace
 // Initialisation et lancement du jeu
 int Game::run()
 {
-    if (!SDL_Init(SDL_INIT_VIDEO))
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO))
     {
         SDL_Log("SDL initialization failed: %s", SDL_GetError());
         return 1;
@@ -1470,13 +1474,17 @@ int Game::run()
     const bool enemyLoaded =
         loadEnemyTextures(renderer, enemyTextures);
 
+    GameAudio audio{};
+    loadGameAudio(audio);
+
     const bool bossLoaded =
         loadBossTextures(renderer, bossTextures);
 
     if (loaded && enemyLoaded && bossLoaded)
     {
-        play(renderer, textures, enemyTextures, bossTextures);
+        play(renderer, textures, enemyTextures, bossTextures, audio);
     }
+    freeGameAudio(audio);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
