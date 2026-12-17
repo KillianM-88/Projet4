@@ -737,9 +737,13 @@ namespace
                         std::max(0.0, static_cast<double>(levelendX - width))
                     );
 
-                    const double step = scrollSpeed * deltaTime;
-                    cameraX += std::clamp(targetX - cameraX, -step, step);
-                    cameraX = std::clamp(cameraX, targetX - 80.0, targetX + 80.0);
+                    const double follow = 1.0 - std::exp(-scrollSpeed * deltaTime / 6.0);
+                    cameraX += (targetX - cameraX) * follow;
+
+                    if (std::abs(targetX - cameraX) < 0.1)
+                    {
+                        cameraX = targetX;
+                    }
                 }
 
                 // Bord droit de la caméra
