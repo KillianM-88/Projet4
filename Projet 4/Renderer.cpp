@@ -726,8 +726,31 @@ void drawScene(
 
     // Affichage de l'interface
     drawHud(renderer, player, levelProgress, currentLevel, boss, levelTitle);
+}
 
-    SDL_RenderPresent(renderer);
+void drawDebug(SDL_Renderer* renderer, int distance, int cameraRight,
+    int nextDistance, int enemyCount, int projectileCount)
+{
+    SDL_FRect panel{ 10, 500, 780, 90 };
+    SDL_SetRenderDrawColor(renderer, 15, 23, 38, 255);
+    SDL_RenderFillRect(renderer, &panel);
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_RenderDebugTextFormat(renderer, 12, 256,
+        "F3 | Distance : %d px | Bord droit : %d", distance, cameraRight);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    if (nextDistance >= 0)
+    {
+        SDL_RenderDebugTextFormat(renderer, 12, 269,
+            "Prochaine apparition : %d px (dans %d px)", nextDistance, nextDistance - cameraRight);
+    }
+    else
+    {
+        SDL_RenderDebugText(renderer, 12, 269, "Prochaine apparition : aucune");
+    }
+    SDL_RenderDebugTextFormat(renderer, 12, 282,
+        "Ennemis actifs : %d | Projectiles : %d", enemyCount, projectileCount);
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 }
 
 

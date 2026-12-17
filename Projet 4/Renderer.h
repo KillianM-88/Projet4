@@ -60,6 +60,9 @@ void drawHud(
 );
 
 
+void drawDebug(SDL_Renderer* renderer, int distance, int cameraRight,
+    int nextDistance, int enemyCount, int projectileCount);
+
 void drawMainMenu(SDL_Renderer* renderer, int menuIndex, int level, bool loadError);
 void drawControls(SDL_Renderer* renderer);
 void drawPausedMenu(SDL_Renderer* renderer, int menuIndex);

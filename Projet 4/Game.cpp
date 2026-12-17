@@ -24,7 +24,7 @@ namespace
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed,
         GameState& gameState, int& menuIndex,
-        GameState& previousState, bool& resetRequested, bool& reloadRequested)
+        GameState& previousState, bool& resetRequested, bool& reloadRequested, bool& debugMode)
     {
         SDL_Event event;
 
@@ -37,6 +37,11 @@ namespace
 
 			if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
 			{
+                if (event.key.scancode == SDL_SCANCODE_F3 && gameState == GameState::PLAYING)
+                {
+                    debugMode = !debugMode;
+                }
+
                 if (event.key.scancode == SDL_SCANCODE_R &&
                     (gameState == GameState::MAINMENU || gameState == GameState::PAUSED))
                 {
@@ -425,6 +430,7 @@ namespace
         float doorX = 0.0f;
 
         bool loadError = false;
+        bool debugMode = false;
         Player levelStart{};
 
         // Chargement de la texture des plateformes
@@ -511,7 +517,7 @@ namespace
             bool reloadRequested = false;
 
             if (!readInput(direction, jumpPressed, jumpHeld,
-                shootPressed, gameState, menuIndex, previousState, resetRequested, reloadRequested))
+                shootPressed, gameState, menuIndex, previousState, resetRequested, reloadRequested, debugMode))
             {
                 break;
             }
@@ -1414,6 +1420,34 @@ namespace
                     currentLevel,
                     levelTitle
                 );
+
+                if (debugMode)
+                {
+                    int enemyCount = 0;
+                    for (const Enemy& enemy : enemies)
+                    {
+                        if (enemy.isAlive)
+                        {
+                            ++enemyCount;
+                        }
+                    }
+                    if (boss.isAlive && !boss.isDying)
+                    {
+                        ++enemyCount;
+                    }
+
+                    int nextDistance = -1;
+                    if (nextSpawnIndex < spawns.size())
+                    {
+                        nextDistance = spawns[nextSpawnIndex].distance;
+                    }
+
+                    const int projectileCount = static_cast<int>(projectiles.size() + enemyProjectiles.size());
+                    drawDebug(renderer, static_cast<int>(cameraX), static_cast<int>(cameraRight),
+                        nextDistance, enemyCount, projectileCount);
+                }
+
+                SDL_RenderPresent(renderer);
 
                 break;
             }
