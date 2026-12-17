@@ -346,7 +346,8 @@ void drawHud(
     const Player& player,
     float levelProgress,
     int currentLevel,
-    const Boss& boss)
+    const Boss& boss,
+    const std::string& levelTitle)
 {
     const float scale = 3.0f;
     const float scalePos = 2.0f;
@@ -490,15 +491,15 @@ void drawHud(
     }
 
     // Affichage permanent du niveau actuel
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+    float titleX = 200.0f - levelTitle.size() * 4.0f;
 
-    SDL_RenderDebugTextFormat(
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+
+    SDL_RenderDebugText(
         renderer,
-        300.0f,
-        22.0f,
-        "Niveau : %d",
-        currentLevel
+        titleX,
+        34.0f,
+        levelTitle.c_str()
     );
 
     // Rétablissement de l'échelle normale
@@ -527,7 +528,8 @@ void drawScene(
     const std::array<Layer, 5>& layers,
     double cameraX,
     float levelProgress,
-    int currentLevel)
+    int currentLevel,
+    const std::string& levelTitle)
 
 {
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
@@ -723,7 +725,7 @@ void drawScene(
     drawPlayer(renderer, player, direction, textures, cameraX, doorBounds);
 
     // Affichage de l'interface
-    drawHud(renderer, player, levelProgress, currentLevel, boss);
+    drawHud(renderer, player, levelProgress, currentLevel, boss, levelTitle);
 
     SDL_RenderPresent(renderer);
 }

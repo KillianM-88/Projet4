@@ -1405,7 +1405,8 @@ namespace
                     layers,
                     cameraX,
                     levelProgress,
-                    currentLevel
+                    currentLevel,
+                    levelTitle
                 );
 
                 break;

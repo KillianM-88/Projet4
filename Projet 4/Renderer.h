@@ -2,6 +2,8 @@
 
 #include <SDL3/SDL.h>
 #include <vector>
+#include <string>
+
 #include "Player.h"
 #include "Parallax.h" // pour connaître le type Layer
 #include "Enemy.h"
@@ -53,8 +55,11 @@ void drawHud(
     const Player& player,
     float levelProgress,
     int currentLevel,
-    const Boss& boss
+    const Boss& boss,
+    const std::string& levelTitle
 );
+
+
 void drawMainMenu(SDL_Renderer* renderer, int menuIndex);
 void drawControls(SDL_Renderer* renderer);
 void drawPausedMenu(SDL_Renderer* renderer, int menuIndex);
@@ -82,7 +87,8 @@ void drawScene(
     const std::array<Layer, 5>& layers,
     double cameraX,
     float levelProgress,
-    int currentLevel
+    int currentLevel,
+    const std::string& levelTitle
 );
 
 void drawGameOver(
