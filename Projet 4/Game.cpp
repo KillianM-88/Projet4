@@ -1220,6 +1220,7 @@ namespace
                     {
                         // Perte d'un point de vie
                         --boss.health;
+                        boss.hitFlashTimer = 0.1f;
 
                         SDL_Log("Boss HP: %d / %d",
                             boss.health, boss.maxHealth);

@@ -28,6 +28,9 @@ struct Boss
     // Gestion de l'avertissement avant une attaque
     bool isPreparingAttack = false;
     float attackWarningTimer = 0.0f;
+
+    // flash apres dégats
+    float hitFlashTimer = 0.0f;
 };
 
 void updateBoss(
