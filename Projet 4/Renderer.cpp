@@ -729,9 +729,9 @@ void drawScene(
 }
 
 void drawDebug(SDL_Renderer* renderer, int distance, int cameraRight,
-    int nextDistance, int enemyCount, int projectileCount)
+    int nextDistance, int enemyCount, int projectileCount, double averageMs)
 {
-    SDL_FRect panel{ 10, 500, 780, 90 };
+    SDL_FRect panel{ 10, 474, 780, 116 };
     SDL_SetRenderDrawColor(renderer, 15, 23, 38, 255);
     SDL_RenderFillRect(renderer, &panel);
     SDL_SetRenderScale(renderer, 2.0f, 2.0f);
@@ -739,6 +739,14 @@ void drawDebug(SDL_Renderer* renderer, int distance, int cameraRight,
     SDL_RenderDebugTextFormat(renderer, 12, 256,
         "F3 | Distance : %d px | Bord droit : %d", distance, cameraRight);
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    if (averageMs > 0.0)
+    {
+        SDL_RenderDebugTextFormat(renderer, 12, 243, "Rendu moyen (60 images) : %.3f ms", averageMs);
+    }
+    else
+    {
+        SDL_RenderDebugText(renderer, 12, 243, "Rendu moyen : mesure en cours...");
+    }
     if (nextDistance >= 0)
     {
         SDL_RenderDebugTextFormat(renderer, 12, 269,

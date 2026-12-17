@@ -431,6 +431,9 @@ namespace
 
         bool loadError = false;
         bool debugMode = false;
+        int renderFrames = 0;
+        double renderTotal = 0.0;
+        double averageMs = 0.0;
         Player levelStart{};
 
         // Chargement de la texture des plateformes
@@ -520,6 +523,13 @@ namespace
                 shootPressed, gameState, menuIndex, previousState, resetRequested, reloadRequested, debugMode))
             {
                 break;
+            }
+
+            if (!debugMode || resetRequested || reloadRequested)
+            {
+                renderFrames = 0;
+                renderTotal = 0.0;
+                averageMs = 0.0;
             }
 
             if (resetRequested || reloadRequested)
@@ -1351,6 +1361,9 @@ namespace
                 {
                     levelStart = player;
                     currentLevel++;
+                    renderFrames = 0;
+                    renderTotal = 0.0;
+                    averageMs = 0.0;
 
                     // Chargement du nouveau niveau
                     if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen, scrollSpeed))
@@ -1396,6 +1409,7 @@ namespace
                 }
 
                 // Affichage de toute la scène
+                const Uint64 renderStart = debugMode ? SDL_GetTicksNS() : 0;
                 drawScene(
                     renderer,
                     ground,
@@ -1444,10 +1458,23 @@ namespace
 
                     const int projectileCount = static_cast<int>(projectiles.size() + enemyProjectiles.size());
                     drawDebug(renderer, static_cast<int>(cameraX), static_cast<int>(cameraRight),
-                        nextDistance, enemyCount, projectileCount);
+                        nextDistance, enemyCount, projectileCount, averageMs);
                 }
 
                 SDL_RenderPresent(renderer);
+
+                if (debugMode)
+                {
+                    renderTotal += (SDL_GetTicksNS() - renderStart) / 1000000.0;
+                    ++renderFrames;
+                    if (renderFrames == 60)
+                    {
+                        averageMs = renderTotal / renderFrames;
+                        SDL_Log("Niveau %d : rendu moyen sur 60 images = %.3f ms", currentLevel, averageMs);
+                        renderFrames = 0;
+                        renderTotal = 0.0;
+                    }
+                }
 
                 break;
             }
