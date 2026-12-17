@@ -5,6 +5,8 @@
 #include "Projectile.h"
 #include "Parallax.h"
 #include "Level.h"
+#include "Dungeon.h"
+#include "Boss.h"
 
 #include <array>
 #include <cstddef>
@@ -359,9 +361,11 @@ namespace
 		player.isGrounded = true;
     }
     // Boucle principale du jeu
-    void play(SDL_Renderer* renderer,
+    void play(
+        SDL_Renderer* renderer,
         const SlimeTextures& textures,
-        const EnemyTextures& enemyTextures)
+        const EnemyTextures& enemyTextures,
+        const BossTextures& bossTextures)
     {
         // Initialisation du sol
         Ground ground{};
@@ -407,7 +411,8 @@ namespace
         }
 
         // Numéro du niveau actuel
-        int currentLevel = 1;
+        constexpr int startingLevel = 2; // Mettre 1 pour la version finale
+        int currentLevel = startingLevel;
 
         // Données du niveau
         std::vector<EnemySpawn> spawns;
@@ -441,6 +446,18 @@ namespace
         if (!platformTexture)
         {
             SDL_Log("Erreur de chargement de la texture des plateformes");
+            return;
+        }
+
+        // Chargement de la texture du donjon
+        SDL_Texture* dungeonTexture = loadTexture(
+            renderer,
+            "assets/sprites/tilessets/dungeon.png"
+        );
+
+        if (!dungeonTexture)
+        {
+            SDL_Log("Erreur de chargement du donjon");
             return;
         }
 
@@ -483,6 +500,19 @@ namespace
         float lastSafeX = player.bounds.x;
         float lastSafeY = player.bounds.y;
 
+        // Limites temporaires de l'arène
+        constexpr float arenaStart = 4000.0f;
+        constexpr float arenaEnd = 4800.0f;
+
+        // État de verrouillage de l'arène
+        bool arenaLocked = false;
+
+        // Initialisation du boss
+        Boss boss{};
+        boss.isAlive = false;
+
+
+
         while (true)
         {
             // Gestion des entrées
@@ -498,22 +528,45 @@ namespace
                 break;
             }
 
-			if (resetRequested)
-			{
-				resetGame(
+            if (resetRequested)
+            {
+                // Déverrouillage de l'arène
+                arenaLocked = false;
+
+                // Réinitialisation complète du boss
+                boss = Boss{};
+                boss.isAlive = false;
+
+                // Retour au premier niveau
+                currentLevel = startingLevel;
+
+                // Rechargement des données du premier niveau
+                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+                {
+                    SDL_Log("Erreur de chargement du niveau %d", currentLevel);
+                    return;
+                }
+
+                // Réinitialisation de la porte et des limites du niveau
+                doorBounds.x = doorX;
+                levelendX = doorBounds.x + doorBounds.w;
+
+                // Réinitialisation du joueur et des projectiles
+                resetGame(
                     player,
                     enemies,
                     projectiles,
-					enemyProjectiles,
+                    enemyProjectiles,
                     nextSpawnIndex,
                     ground
                 );
 
-                // Réinitialisation de la position sûre
+                // Réinitialisation de la position de réapparition
                 lastSafeX = player.bounds.x;
                 lastSafeY = player.bounds.y;
-			}
 
+                SDL_Log("New game started!");
+            }
             // Calcul du temps entre deux images
             const Uint64 currentTicks = SDL_GetTicksNS();
 
@@ -559,6 +612,47 @@ namespace
                     deltaTime,
                     levelendX
                 );
+
+                // Détection de l'entrée dans l'arène
+                if (currentLevel == 2 &&
+                    !arenaLocked &&
+                    player.bounds.x >= arenaStart)
+                {
+                    arenaLocked = true;
+
+                    // Nettoyage avant le combat
+                    enemies.clear();
+                    projectiles.clear();
+                    enemyProjectiles.clear();
+
+                    // Empêcher de nouvelles apparitions classiques
+                    nextSpawnIndex = spawns.size();
+
+                    // Réinitialisation du boss
+                    boss = Boss{};
+
+                    // Position et dimensions du dragon
+                    boss.bounds = {
+                        4550.0f,
+                        180.0f,
+                        144.0f,
+                        128.0f
+                    };
+
+                    boss.isAlive = true; 
+
+                    SDL_Log("Boss arena entered!");
+                }
+
+                // Empêcher le joueur de quitter l'arène
+                if (arenaLocked)
+                {
+                    player.bounds.x = std::clamp(
+                        player.bounds.x,
+                        arenaStart,
+                        arenaEnd - player.bounds.w
+                    );
+                }
 
                 // Gestion du saut et des plateformes
                 updatePlayerOnPlatforms(
@@ -630,12 +724,23 @@ namespace
                     SDL_Log("Player respawned at X: %.2f", lastSafeX);
                 }
 
-                // Centrage de la caméra avec les limites du niveau
-                const double cameraX = std::clamp(
-                    player.bounds.x + player.bounds.w / 2.0 - width / 2.0,
-                    0.0,
-                    std::max(0.0, static_cast<double>(levelendX - width))
-                );
+                // Gestion de la caméra
+                double cameraX = 0.0;
+
+                if (arenaLocked)
+                {
+                    // Caméra fixe pendant le combat du boss
+                    cameraX = arenaStart;
+                }
+                else
+                {
+                    // Caméra centrée sur le joueur
+                    cameraX = std::clamp(
+                        player.bounds.x + player.bounds.w / 2.0 - width / 2.0,
+                        0.0,
+                        std::max(0.0, static_cast<double>(levelendX - width))
+                    );
+                }
 
                 // Bord droit de la caméra
                 const float cameraRight =
@@ -919,6 +1024,17 @@ namespace
                     }
                 }
 
+                // Mise à jour du boss
+                if (arenaLocked && boss.isAlive)
+                {
+                    updateBoss(
+                        boss,
+                        deltaTime,
+                        player.bounds,
+                        enemyProjectiles
+                    );
+                }
+
                 // Mise à jour des projectiles ennemis
                 for (auto it = enemyProjectiles.begin();
                     it != enemyProjectiles.end(); )
@@ -1101,6 +1217,33 @@ namespace
 
                     bool hitEnemy = false;
 
+                    // Collision entre un projectile du joueur et le boss
+                    if (arenaLocked && boss.isAlive &&
+                        SDL_HasRectIntersectionFloat(
+                            &it->bounds, &boss.bounds))
+                    {
+                        // Perte d'un point de vie
+                        --boss.health;
+
+                        SDL_Log("Boss HP: %d / %d",
+                            boss.health, boss.maxHealth);
+
+                        // Vérification de la mort du boss
+                        if (boss.health <= 0)
+                        {
+                            boss.isAlive = false;
+
+                            // Récompense pour la victoire contre le boss
+                            player.score += 1000;
+
+                            SDL_Log("Boss defeated!");
+                        }
+
+                        // Suppression du projectile
+                        it = projectiles.erase(it);
+                        continue;
+                    }
+
                     // Collision entre un projectile et les ennemis
                     for (Enemy& enemy : enemies)
                     {
@@ -1159,11 +1302,34 @@ namespace
                     }
                 }
 
+                // Collision directe entre le joueur et le boss
+                if (arenaLocked &&
+                    boss.isAlive &&
+                    player.health > 0 &&
+                    player.invincibilityTimer <= 0.0f &&
+                    SDL_HasRectIntersectionFloat(
+                        &player.bounds, &boss.bounds))
+                {
+                    --player.health;
+
+                    player.invincibilityTimer = 1.0f;
+
+                    SDL_Log("Player health: %d", player.health);
+                }
+
                 // Passage à l'écran de défaite
                 if (player.health <= 0)
                 {
                     menuIndex = 0;
                     gameState = GameState::GAME_OVER;
+                    break;
+                }
+
+                // Victoire après la mort du dragon
+                if (arenaLocked && !boss.isAlive && player.health > 0)
+                {
+                    gameState = GameState::VICTORY;
+                    menuIndex = 0;
                     break;
                 }
 
@@ -1221,6 +1387,7 @@ namespace
                     platforms,
                     gaps,
                     platformTexture,
+                    dungeonTexture,
                     doorBounds,
                     doorTexture,
                     player,
@@ -1230,6 +1397,8 @@ namespace
                     direction,
                     textures,
                     enemyTextures,
+                    boss,
+                    bossTextures,
                     layers,
                     cameraX,
                     levelProgress,
@@ -1290,21 +1459,27 @@ int Game::run()
         return 1;
     }
 
-    // Chargement des textures du joueur et des ennemis
+    // Chargement des textures
     SlimeTextures textures{};
     EnemyTextures enemyTextures{};
+    BossTextures bossTextures{};
 
-    const bool loaded = loadSlimeTextures(renderer, textures);
-    const bool enemyLoaded = loadEnemyTextures(renderer, enemyTextures);
+    const bool loaded =
+        loadSlimeTextures(renderer, textures);
 
-    if (loaded && enemyLoaded)
+    const bool enemyLoaded =
+        loadEnemyTextures(renderer, enemyTextures);
+
+    const bool bossLoaded =
+        loadBossTextures(renderer, bossTextures);
+
+    if (loaded && enemyLoaded && bossLoaded)
     {
-        play(renderer, textures, enemyTextures);
+        play(renderer, textures, enemyTextures, bossTextures);
     }
-
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
-    return loaded && enemyLoaded ? 0 : 1;
+    return loaded && enemyLoaded && bossLoaded ? 0 : 1;
 }

@@ -7,6 +7,7 @@
 #include "Enemy.h"
 #include "Projectile.h"
 #include "Level.h"
+#include "Boss.h"
 
 
 struct SlimeTextures
@@ -20,6 +21,12 @@ struct EnemyTextures
 {
 	SDL_Texture* bat = nullptr;
 	SDL_Texture* goblin = nullptr;
+};
+
+struct BossTextures
+{
+    SDL_Texture* blue = nullptr;
+    SDL_Texture* red = nullptr;
 };
 
 struct Ground
@@ -39,8 +46,15 @@ bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground);
 SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer);
 SDL_Texture* loadDoorTexture(SDL_Renderer* renderer);
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures);
+bool loadBossTextures(SDL_Renderer* renderer, BossTextures& textures);
 
-void drawHud(SDL_Renderer* renderer, const Player& player, float levelProgress, int currentLevel );
+void drawHud(
+    SDL_Renderer* renderer,
+    const Player& player,
+    float levelProgress,
+    int currentLevel,
+    const Boss& boss
+);
 void drawMainMenu(SDL_Renderer* renderer, int menuIndex);
 void drawControls(SDL_Renderer* renderer);
 void drawPausedMenu(SDL_Renderer* renderer, int menuIndex);
@@ -53,6 +67,7 @@ void drawScene(
     const std::vector<Platform>& platforms,
     const std::vector<Gap>& gaps,
 	SDL_Texture* platformTexture,
+    SDL_Texture* dungeonTexture,
     SDL_FRect doorBounds,
 	SDL_Texture* doorTexture,
     const Player& player,
@@ -62,6 +77,8 @@ void drawScene(
     float direction,
     const SlimeTextures& textures,
     const EnemyTextures& enemyTextures,
+    const Boss& boss,
+    const BossTextures& bossTextures,
     const std::array<Layer, 5>& layers,
     double cameraX,
     float levelProgress,
