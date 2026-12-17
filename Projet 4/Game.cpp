@@ -195,6 +195,8 @@ namespace
                     event.key.scancode == SDL_SCANCODE_W)
                 {
                     jumpPressed = true;
+
+
                 }
 
                 if (event.key.scancode == SDL_SCANCODE_F)
@@ -213,6 +215,7 @@ namespace
         if (keyboard[SDL_SCANCODE_A])
         {
             direction -= 1.0f;
+
         }
 
         if (keyboard[SDL_SCANCODE_D])
@@ -588,6 +591,7 @@ namespace
 
             case GameState::PLAYING:
             {
+                updateMusic(audio.Music);
                 // Gestion du temps d'invincibilité
                 if (player.invincibilityTimer > 0.0f)
                 {
@@ -650,6 +654,8 @@ namespace
                 }
 
                 // Gestion du saut et des plateformes
+                const bool wasGrounded = player.isGrounded;
+
                 updatePlayerOnPlatforms(
                     player,
                     jumpPressed,
@@ -659,6 +665,11 @@ namespace
                     platforms,
                     gaps
                 );
+
+                if (wasGrounded && !player.isGrounded && player.velocityY < 0.0f)
+                {
+                    playSound(audio.jumpSound);
+                }
 
                 // Mémorisation de la dernière position sûre
                 if (player.isGrounded)
@@ -1295,7 +1306,7 @@ namespace
                                 &player.bounds, &enemy.bounds))
                         {
                             --player.health;
-
+                            playSound(audio.damageSound);
 
                             player.invincibilityTimer = 1.0f;
 
