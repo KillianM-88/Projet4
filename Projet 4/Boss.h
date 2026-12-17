@@ -20,6 +20,9 @@ struct Boss
 
     bool isAlive = true;
 
+    bool isDying = false;
+    float deathTimer = 0.0f;
+
     float velocityY = 100.0f;
     float shotCooldown = 2.0f;
 

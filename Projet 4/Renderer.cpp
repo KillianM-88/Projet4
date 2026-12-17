@@ -212,7 +212,18 @@ namespace
         };
 
         // Clignotement avant une attaque
-        if (boss.isPreparingAttack)
+       // Disparition progressive du dragon
+        if (boss.isDying)
+        {
+            const float progress = boss.deathTimer / 2.0f;
+
+            const Uint8 opacity =
+                static_cast<Uint8>(255.0f * progress);
+
+            SDL_SetTextureAlphaMod(currentTexture, opacity);
+        }
+        // Clignotement avant une attaque
+        else if (boss.isPreparingAttack)
         {
             const Uint64 flash = (timeMs / 100) % 2;
 
@@ -230,9 +241,10 @@ namespace
             &destination
         );
 
-        if (boss.hitFlashTimer > 0.0f)
+        // Flash lumineux après un impact
+        if (!boss.isDying && boss.hitFlashTimer > 0.0f)
         {
-            SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_ADD); // mélange de pixel d'une texture deja affiché a l'écran
+            SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_ADD);
             SDL_SetTextureAlphaMod(currentTexture, 255);
 
             SDL_RenderTexture(
@@ -242,12 +254,12 @@ namespace
                 &destination
             );
 
-            
             SDL_SetTextureBlendMode(currentTexture, SDL_BLENDMODE_BLEND);
         }
 
         // Rétablissement de l'opacité normale
         SDL_SetTextureAlphaMod(currentTexture, 255);
+
     }
 
     // Affichage de l'ennemi selon son espèce
@@ -334,7 +346,8 @@ void drawHud(
     const Player& player,
     float levelProgress,
     int currentLevel,
-    const Boss& boss)
+    const Boss& boss,
+    const std::string& levelTitle)
 {
     const float scale = 3.0f;
     const float scalePos = 2.0f;
@@ -477,19 +490,19 @@ void drawHud(
         SDL_SetRenderScale(renderer, 1.0f, 1.0f);
     }
 
-    // Affichage permanent du niveau actuel
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_SetRenderScale(renderer, 2.0f, 2.0f);
 
-    SDL_RenderDebugTextFormat(
+    float titleX = 200.0f - levelTitle.size() * 4.0f;
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+
+    SDL_RenderDebugText(
         renderer,
-        300.0f,
-        22.0f,
-        "Niveau : %d",
-        currentLevel
+        titleX,
+        35.0f,
+        levelTitle.c_str()
     );
 
-    // Rétablissement de l'échelle normale
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 }
 
@@ -515,7 +528,8 @@ void drawScene(
     const std::array<Layer, 5>& layers,
     double cameraX,
     float levelProgress,
-    int currentLevel)
+    int currentLevel,
+    const std::string& levelTitle)
 
 {
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
@@ -711,16 +725,47 @@ void drawScene(
     drawPlayer(renderer, player, direction, textures, cameraX, doorBounds);
 
     // Affichage de l'interface
-    drawHud(renderer, player, levelProgress, currentLevel, boss);
+    drawHud(renderer, player, levelProgress, currentLevel, boss, levelTitle);
+}
 
-    SDL_RenderPresent(renderer);
+void drawDebug(SDL_Renderer* renderer, int distance, int cameraRight,
+    int nextDistance, int enemyCount, int projectileCount, double averageMs)
+{
+    SDL_FRect panel{ 10, 474, 780, 116 };
+    SDL_SetRenderDrawColor(renderer, 15, 23, 38, 255);
+    SDL_RenderFillRect(renderer, &panel);
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_RenderDebugTextFormat(renderer, 12, 256,
+        "F3 | Distance : %d px | Bord droit : %d", distance, cameraRight);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    if (averageMs > 0.0)
+    {
+        SDL_RenderDebugTextFormat(renderer, 12, 243, "Rendu moyen (60 images) : %.3f ms", averageMs);
+    }
+    else
+    {
+        SDL_RenderDebugText(renderer, 12, 243, "Rendu moyen : mesure en cours...");
+    }
+    if (nextDistance >= 0)
+    {
+        SDL_RenderDebugTextFormat(renderer, 12, 269,
+            "Prochaine apparition : %d px (dans %d px)", nextDistance, nextDistance - cameraRight);
+    }
+    else
+    {
+        SDL_RenderDebugText(renderer, 12, 269, "Prochaine apparition : aucune");
+    }
+    SDL_RenderDebugTextFormat(renderer, 12, 282,
+        "Ennemis actifs : %d | Projectiles : %d", enemyCount, projectileCount);
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 }
 
 
 
 
 // Affichage du menu principal
-void drawMainMenu(SDL_Renderer* renderer, int menuIndex)
+void drawMainMenu(SDL_Renderer* renderer, int menuIndex, int level, bool loadError)
 {
     // Couleur de fond du menu
     SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
@@ -762,7 +807,17 @@ void drawMainMenu(SDL_Renderer* renderer, int menuIndex)
     // Rétablissement de l'échelle normale
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 
-    // Présentation du rendu
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+    if (loadError)
+    {
+        SDL_SetRenderDrawColor(renderer, 255, 130, 110, 255);
+        SDL_RenderDebugText(renderer, 32, 215, "Erreur de chargement. Voir la console.");
+        SDL_RenderDebugText(renderer, 32, 230, "Corrige le fichier TXT puis appuie sur R.");
+    }
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    std::string message = "R : Recharger le niveau " + std::to_string(level);
+    SDL_RenderDebugText(renderer, 96, 258, message.c_str());
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
     SDL_RenderPresent(renderer);
 }
 
@@ -831,8 +886,11 @@ void drawPausedMenu(SDL_Renderer* renderer, int menuIndex)
 	}
 	// Rétablissement de l'échelle normale
 	SDL_SetRenderScale(renderer, 1.0f, 1.0f);
-	// Présentation du rendu
-	SDL_RenderPresent(renderer);
+    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_RenderDebugText(renderer, 96, 258, "R : Recharger le niveau");
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    SDL_RenderPresent(renderer);
 }
 
 void drawGameOver(SDL_Renderer* renderer,

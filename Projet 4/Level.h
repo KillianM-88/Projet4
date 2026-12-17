@@ -38,5 +38,8 @@ bool loadLevel(
 	std::vector<EnemySpawn>& spawns,
 	std::vector<Platform>& platforms,
 	std::vector<Gap>& gaps,
-	float& doorX
+	float& doorX,
+	std::string& levelTitle,
+    std::string& levelEndWhen,
+    float& scrollSpeed
 );

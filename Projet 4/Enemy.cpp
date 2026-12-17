@@ -58,8 +58,11 @@ void updateEnemy(Enemy& enemy, float deltaTime,
     {
         enemy.bounds.x += enemy.velocityX * deltaTime;
 
-        const float timeSeconds = static_cast<float>(SDL_GetTicks()) / 1000.0f;
-        enemy.bounds.y = enemy.startY + 50.0f * std::sin(timeSeconds * 2.0f);
+        if (enemy.species == EnemySpecies::Bat)
+        {
+            enemy.flightTime += deltaTime;
+            enemy.bounds.y = enemy.startY + 50.0f * std::sin(enemy.flightTime * 2.0f);
+        }
         break;
     }
 

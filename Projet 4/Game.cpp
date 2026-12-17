@@ -25,7 +25,7 @@ namespace
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed,
         GameState& gameState, int& menuIndex,
-        GameState& previousState, bool& resetRequested)
+        GameState& previousState, bool& resetRequested, bool& reloadRequested, bool& debugMode)
     {
         SDL_Event event;
 
@@ -38,6 +38,18 @@ namespace
 
 			if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
 			{
+                if (event.key.scancode == SDL_SCANCODE_F3 && gameState == GameState::PLAYING)
+                {
+                    debugMode = !debugMode;
+                }
+
+                if (event.key.scancode == SDL_SCANCODE_R &&
+                    (gameState == GameState::MAINMENU || gameState == GameState::PAUSED))
+                {
+                    reloadRequested = true;
+                    return true;
+                }
+
                 if (event.key.scancode == SDL_SCANCODE_ESCAPE)
                 {
 					if (gameState == GameState::MAINMENU)
@@ -139,8 +151,7 @@ namespace
 						
                         else if (menuIndex == 2)
                         {
-                            resetRequested = true;
-							gameState = GameState::MAINMENU;
+                            gameState = GameState::MAINMENU;
 							menuIndex = 0;
                         }
                     }
@@ -411,6 +422,10 @@ namespace
         // Numéro du niveau actuel
         constexpr int startingLevel = 1; 
         int currentLevel = startingLevel;
+        std::string levelTitle;
+        std::string levelEndWhen;
+        float scrollSpeed = 0.0f;
+        double cameraX = 0.0;
 
         // Données du niveau
         std::vector<EnemySpawn> spawns;
@@ -419,24 +434,12 @@ namespace
 
         float doorX = 0.0f;
 
-        // Chargement du niveau
-        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
-        {
-            SDL_Log("Erreur de chargement du niveau %d", currentLevel);
-            return;
-        }
-
-        // Vérification du chargement
-        SDL_Log("Level loaded: %d", currentLevel);
-
-        SDL_Log("Enemy spawns loaded: %d",
-            static_cast<int>(spawns.size()));
-
-        SDL_Log("Platforms loaded: %d",
-            static_cast<int>(platforms.size()));
-
-        SDL_Log("Gaps loaded: %d",
-            static_cast<int>(gaps.size()));
+        bool loadError = false;
+        bool debugMode = false;
+        int renderFrames = 0;
+        double renderTotal = 0.0;
+        double averageMs = 0.0;
+        Player levelStart{};
 
         // Chargement de la texture des plateformes
         SDL_Texture* platformTexture = loadPlatformTexture(renderer);
@@ -519,31 +522,42 @@ namespace
             bool jumpHeld = false;
             bool shootPressed = false;
 			bool resetRequested = false;
+            bool reloadRequested = false;
 
             if (!readInput(direction, jumpPressed, jumpHeld,
-                shootPressed, gameState, menuIndex, previousState, resetRequested))
+                shootPressed, gameState, menuIndex, previousState, resetRequested, reloadRequested, debugMode))
             {
                 break;
             }
 
-            if (resetRequested)
+            if (!debugMode || resetRequested || reloadRequested)
             {
-                // Déverrouillage de l'arène
-                arenaLocked = false;
+                renderFrames = 0;
+                renderTotal = 0.0;
+                averageMs = 0.0;
+            }
 
-                // Réinitialisation complète du boss
+            if (resetRequested || reloadRequested)
+            {
+                if (resetRequested)
+                {
+                    currentLevel = startingLevel;
+                    levelStart = Player{};
+                }
+
+                menuIndex = 0;
+                loadError = !loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen, scrollSpeed);
+                if (loadError)
+                {
+                    gameState = GameState::MAINMENU;
+                    continue;
+                }
+
+                gameState = GameState::PLAYING;
+                arenaLocked = false;
                 boss = Boss{};
                 boss.isAlive = false;
-
-                // Retour au premier niveau
-                currentLevel = startingLevel;
-
-                // Rechargement des données du premier niveau
-                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
-                {
-                    SDL_Log("Erreur de chargement du niveau %d", currentLevel);
-                    return;
-                }
+                cameraX = 0.0;
 
                 // Réinitialisation de la porte et des limites du niveau
                 doorBounds.x = doorX;
@@ -563,7 +577,10 @@ namespace
                 lastSafeX = player.bounds.x;
                 lastSafeY = player.bounds.y;
 
-                SDL_Log("New game started!");
+                player.health = levelStart.health;
+                player.score = levelStart.score;
+                previousTicks = SDL_GetTicksNS();
+                SDL_Log("Niveau %d charge : %d ennemis", currentLevel, static_cast<int>(spawns.size()));
             }
             // Calcul du temps entre deux images
             const Uint64 currentTicks = SDL_GetTicksNS();
@@ -578,7 +595,7 @@ namespace
             {
             case GameState::MAINMENU:
             {
-				drawMainMenu(renderer, menuIndex);
+				drawMainMenu(renderer, menuIndex, currentLevel, loadError);
                 break;
                 
             }
@@ -613,7 +630,7 @@ namespace
                 );
 
                 // Détection de l'entrée dans l'arène
-                if (currentLevel == 2 &&
+                if (levelEndWhen == "bossDefeated" &&
                     !arenaLocked &&
                     player.bounds.x >= arenaStart)
                 {
@@ -731,8 +748,6 @@ namespace
                 }
 
                 // Gestion de la caméra
-                double cameraX = 0.0;
-
                 if (arenaLocked)
                 {
                     // Caméra fixe pendant le combat du boss
@@ -741,11 +756,19 @@ namespace
                 else
                 {
                     // Caméra centrée sur le joueur
-                    cameraX = std::clamp(
+                    const double targetX = std::clamp(
                         player.bounds.x + player.bounds.w / 2.0 - width / 2.0,
                         0.0,
                         std::max(0.0, static_cast<double>(levelendX - width))
                     );
+
+                    const double follow = 1.0 - std::exp(-scrollSpeed * deltaTime / 6.0);
+                    cameraX += (targetX - cameraX) * follow;
+
+                    if (std::abs(targetX - cameraX) < 0.1)
+                    {
+                        cameraX = targetX;
+                    }
                 }
 
                 // Bord droit de la caméra
@@ -953,32 +976,28 @@ namespace
                     newEnemy.patrolRight = p.x + p.w - enemyWidth;
                     newEnemy.patrolsPlatform = true;
 
-                    // Apparition au bord droit de la caméra
                     const float spawnX = std::clamp(
-                        cameraRight,
+                        isGoblin ? static_cast<float>(spawn.distance) : cameraRight,
                         newEnemy.patrolLeft,
                         newEnemy.patrolRight
                     );
 
-                    newEnemy.bounds = {
-                        spawnX,
-                        p.y - enemyHeight,
-                        enemyWidth,
-                        enemyHeight
-                    };
-
-                    // Ajustement des ennemis oscillants
-                    if (newEnemy.type == EnemyType::Oscillating)
+                    float spawnY = p.y - enemyHeight;
+                    if (!isGoblin)
                     {
-                        newEnemy.bounds.y -= 50.0f;
+                        const float top = 110.0f;
+                        const float bottom = ground.bounds.y - 82.0f;
+                        const float centerY = top + (bottom - top) * spawn.entry / 7.0f;
+                        spawnY = centerY - enemyHeight / 2.0f;
                     }
 
-                    newEnemy.startY = newEnemy.bounds.y;
+                    newEnemy.bounds = { spawnX, spawnY, enemyWidth, enemyHeight };
+                    newEnemy.startY = spawnY;
 
                     // Ajout de l'ennemi
                     enemies.push_back(newEnemy);
 
-                    SDL_Log("Spawn triggered at %d", spawn.distance);
+                    SDL_Log("Spawn at %d, entry %d, X = %.1f, Y = %.1f", spawn.distance, spawn.entry, spawnX, spawnY);
                 }
 
                 // Mise à jour de tous les ennemis
@@ -1247,6 +1266,8 @@ namespace
                             boss.isDying = true;
                             boss.deathTimer = 2.0f;
 
+                            enemyProjectiles.clear();
+
                             // Récompense pour la victoire contre le boss
                             player.score += 1000;
 
@@ -1342,7 +1363,7 @@ namespace
                 }
 
                 // Victoire après la mort du dragon
-                if (arenaLocked && !boss.isAlive && player.health > 0)
+                if (levelEndWhen == "bossDefeated" && arenaLocked && !boss.isAlive && player.health > 0)
                 {
                     gameState = GameState::VICTORY;
                     menuIndex = 0;
@@ -1350,17 +1371,23 @@ namespace
                 }
 
                 // Passage au niveau suivant
-                if (currentLevel == 1 &&
+                if (levelEndWhen == "playerReachesDoor" &&
                     player.bounds.x + player.bounds.w >= levelendX - 4.0f &&
                     player.isGrounded)
                 {
+                    levelStart = player;
                     currentLevel++;
+                    renderFrames = 0;
+                    renderTotal = 0.0;
+                    averageMs = 0.0;
 
                     // Chargement du nouveau niveau
-                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX, levelTitle, levelEndWhen, scrollSpeed))
                     {
-                        SDL_Log("Erreur de chargement du niveau %d", currentLevel);
-                        return;
+                        loadError = true;
+                        menuIndex = 0;
+                        gameState = GameState::MAINMENU;
+                        break;
                     }
 
                     // Suppression des ennemis et projectiles du niveau précédent
@@ -1371,6 +1398,7 @@ namespace
                     nextSpawnIndex = 0;
 
                     // Repositionnement du joueur
+                    cameraX = 0.0;
                     player.bounds.x = 0.0f;
                     player.bounds.y = ground.bounds.y - player.bounds.h;
 
@@ -1397,6 +1425,7 @@ namespace
                 }
 
                 // Affichage de toute la scène
+                const Uint64 renderStart = debugMode ? SDL_GetTicksNS() : 0;
                 drawScene(
                     renderer,
                     ground,
@@ -1418,8 +1447,50 @@ namespace
                     layers,
                     cameraX,
                     levelProgress,
-                    currentLevel
+                    currentLevel,
+                    levelTitle
                 );
+
+                if (debugMode)
+                {
+                    int enemyCount = 0;
+                    for (const Enemy& enemy : enemies)
+                    {
+                        if (enemy.isAlive)
+                        {
+                            ++enemyCount;
+                        }
+                    }
+                    if (boss.isAlive && !boss.isDying)
+                    {
+                        ++enemyCount;
+                    }
+
+                    int nextDistance = -1;
+                    if (nextSpawnIndex < spawns.size())
+                    {
+                        nextDistance = spawns[nextSpawnIndex].distance;
+                    }
+
+                    const int projectileCount = static_cast<int>(projectiles.size() + enemyProjectiles.size());
+                    drawDebug(renderer, static_cast<int>(cameraX), static_cast<int>(cameraRight),
+                        nextDistance, enemyCount, projectileCount, averageMs);
+                }
+
+                SDL_RenderPresent(renderer);
+
+                if (debugMode)
+                {
+                    renderTotal += (SDL_GetTicksNS() - renderStart) / 1000000.0;
+                    ++renderFrames;
+                    if (renderFrames == 60)
+                    {
+                        averageMs = renderTotal / renderFrames;
+                        SDL_Log("Niveau %d : rendu moyen sur 60 images = %.3f ms", currentLevel, averageMs);
+                        renderFrames = 0;
+                        renderTotal = 0.0;
+                    }
+                }
 
                 break;
             }
