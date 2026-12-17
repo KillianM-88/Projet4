@@ -24,4 +24,5 @@ void movePlayer(Player& player, float direction,
     float deltaTime, float levelendX);
 
 void updateJump(Player& player, bool jumpPressed,
-    bool jumpHeld, float deltaTime, float groundY);
+    bool jumpHeld, float deltaTime, float groundY,
+    bool hasGround);

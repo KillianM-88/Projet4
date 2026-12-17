@@ -1,6 +1,7 @@
 #include "Level.h"
 #include <fstream>
 #include <sstream>
+#include <filesystem>
 
 bool loadEnemySpawns(const std::string& path, std::vector<EnemySpawn>& spawns)
 {
@@ -141,4 +142,95 @@ bool loadDoorX(const std::string& path, float& doorX)
         return true;
     }
 	return false;
+}
+
+bool loadGaps(const std::string& path, std::vector<Gap>& gaps)
+{
+    std::ifstream file(path);
+    if (!file)
+    {
+        SDL_Log("Cannot open level: %s", path.c_str());
+        return false;
+    }
+
+    std::vector<Gap> loadedGaps;
+    std::string line;
+    int lineNumber = 0;
+
+    while (std::getline(file, line))
+    {
+        ++lineNumber;
+        std::istringstream row(line.substr(0, line.find(';')));
+
+        std::string key;
+        row >> key;
+
+        if (key != "gap")
+        {
+            continue;
+        }
+
+        char equals{};
+        Gap gap{};
+        
+
+       if (!(row >> equals >> gap.x >> gap.width) || equals != '=')
+        { 
+        SDL_Log("Invalid gap at line %d", lineNumber);
+        return false;
+        }
+       
+       if (gap.x < 0.0f || gap.width <= 0.0f)
+       {
+           SDL_Log("Invalid gap dimensions at line %d", lineNumber);
+           return false;
+       }
+
+       loadedGaps.push_back(gap);
+    }
+
+    gaps.swap(loadedGaps);
+    return true;
+}
+
+bool loadLevel(
+    int currentLevel,
+    std::vector<EnemySpawn>& spawns,
+    std::vector<Platform>& platforms,
+    std::vector<Gap>& gaps,
+    float& doorX)
+{
+    // Construction du chemin du niveau
+    const std::string levelPath =
+        "assets/levels/level0" +
+        std::to_string(currentLevel) +
+        ".txt";
+
+    // Vérification du fichier réellement chargé
+    SDL_Log("Loading level: %s", levelPath.c_str());
+
+    SDL_Log("Full path: %s",
+        std::filesystem::absolute(levelPath).string().c_str());                                                                                     
+
+    // Chargement des ennemis
+    if (!loadEnemySpawns(levelPath, spawns))
+    {
+        return false;
+    }
+    // Chargement des plateformes
+    if (!loadPlatforms(levelPath, platforms))
+    {
+        return false;
+    }
+    // Chargement des trous
+    if (!loadGaps(levelPath, gaps))
+    {
+        return false;
+    }
+    // Chargement de la porte
+    if (!loadDoorX(levelPath, doorX))
+    {
+        return false;
+    }
+    return true;
 }

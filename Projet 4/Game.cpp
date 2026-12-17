@@ -5,12 +5,15 @@
 #include "Projectile.h"
 #include "Parallax.h"
 #include "Level.h"
+#include "Dungeon.h"
+#include "Boss.h"
 
 #include <array>
 #include <cstddef>
 #include <vector>
 #include <cmath>
 #include <algorithm>
+#include <string>
 
 namespace
 {
@@ -234,15 +237,30 @@ namespace
         bool jumpHeld,
         float deltaTime,
         float groundY,
-        const std::vector<Platform>& platforms)
+        const std::vector<Platform>& platforms,
+        const std::vector<Gap>& gaps)
     {
         const float previousFeetY =
             player.bounds.y + player.bounds.h;
 
         constexpr float tolerance = 0.5f;
+        const float playerCenterX = player.bounds.x + player.bounds.w / 2.0f;
+
+        bool aboveGap = false;
+
+        for (const Gap& gap : gaps)
+        {
+            if (playerCenterX >= gap.x &&
+                playerCenterX < gap.x + gap.width)
+            {
+                aboveGap = true;
+                break;
+            }
+        }
 
         // Vérifie si le joueur possède un support sous ses pieds
-        bool hasSupport = previousFeetY >= groundY - tolerance;
+        bool hasSupport = !aboveGap &&
+            previousFeetY >= groundY - tolerance;
 
         for (const Platform& platform : platforms)
         {
@@ -272,7 +290,8 @@ namespace
             jumpPressed,
             jumpHeld,
             deltaTime,
-            groundY
+            groundY,
+            !aboveGap && previousFeetY <= groundY + tolerance
         );
 
         // Le joueur traverse les plateformes pendant la montée
@@ -342,9 +361,11 @@ namespace
 		player.isGrounded = true;
     }
     // Boucle principale du jeu
-    void play(SDL_Renderer* renderer,
+    void play(
+        SDL_Renderer* renderer,
         const SlimeTextures& textures,
-        const EnemyTextures& enemyTextures)
+        const EnemyTextures& enemyTextures,
+        const BossTextures& bossTextures)
     {
         // Initialisation du sol
         Ground ground{};
@@ -389,51 +410,76 @@ namespace
             return;
         }
 
-        // Chargement des apparitions des ennemis
-        std::vector<EnemySpawn> spawns;
+        // Numéro du niveau actuel
+        constexpr int startingLevel = 2; // Mettre 1 pour la version finale
+        int currentLevel = startingLevel;
 
-        if (!loadEnemySpawns("assets/levels/level01.txt", spawns))
+        // Données du niveau
+        std::vector<EnemySpawn> spawns;
+        std::vector<Platform> platforms;
+        std::vector<Gap> gaps;
+
+        float doorX = 0.0f;
+
+        // Chargement du niveau
+        if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
         {
+            SDL_Log("Erreur de chargement du niveau %d", currentLevel);
             return;
         }
+
+        // Vérification du chargement
+        SDL_Log("Level loaded: %d", currentLevel);
 
         SDL_Log("Enemy spawns loaded: %d",
             static_cast<int>(spawns.size()));
 
-        // Chargement des plateformes
-        std::vector<Platform> platforms;
-
-        if (!loadPlatforms("assets/levels/level01.txt", platforms))
-        {
-            return;
-        }
-
-		SDL_Texture* platformTexture = loadPlatformTexture(renderer);
-		if (!platformTexture)
-		{
-			SDL_Log("Erreur de chargement de la texture des plateformes");
-			return;
-		}
-
         SDL_Log("Platforms loaded: %d",
             static_cast<int>(platforms.size()));
 
-        // Chargement de la porte
-		float doorX = 0.0f;
-		if (!loadDoorX("assets/levels/level01.txt", doorX))
-		{
-			SDL_Log("Erreur de chargement de la porte");
-			return;
-		}
+        SDL_Log("Gaps loaded: %d",
+            static_cast<int>(gaps.size()));
+
+        // Chargement de la texture des plateformes
+        SDL_Texture* platformTexture = loadPlatformTexture(renderer);
+
+        if (!platformTexture)
+        {
+            SDL_Log("Erreur de chargement de la texture des plateformes");
+            return;
+        }
+
+        // Chargement de la texture du donjon
+        SDL_Texture* dungeonTexture = loadTexture(
+            renderer,
+            "assets/sprites/tilessets/dungeon.png"
+        );
+
+        if (!dungeonTexture)
+        {
+            SDL_Log("Erreur de chargement du donjon");
+            return;
+        }
+
+        // Chargement de la texture de la porte
         SDL_Texture* doorTexture = loadDoorTexture(renderer);
-        SDL_FRect doorBounds = { doorX, ground.bounds.y - 96.0f, 80.0f, 96.0f };
-		const float levelendX = doorBounds.x + doorBounds.w;
 
         if (!doorTexture)
         {
-            SDL_Log("Erreur de chargement de la texture des portes");
+            SDL_Log("Erreur de chargement de la texture de la porte");
             return;
         }
+
+        // Position et dimensions de la porte
+        SDL_FRect doorBounds = {
+            doorX,
+            ground.bounds.y - 96.0f,
+            80.0f,
+            96.0f
+        };
+
+        // Limite horizontale du niveau
+        float levelendX = doorBounds.x + doorBounds.w;
 
         // Initialisation des différents tableaux dynamiques
         std::size_t nextSpawnIndex = 0;
@@ -448,7 +494,24 @@ namespace
 		GameState gameState = GameState::MAINMENU;
 		GameState previousState = GameState::MAINMENU;
 		int menuIndex = 0;
-        int currentLevel = 1;
+        
+
+        // Dernière position sûre du joueur
+        float lastSafeX = player.bounds.x;
+        float lastSafeY = player.bounds.y;
+
+        // Limites temporaires de l'arène
+        constexpr float arenaStart = 4000.0f;
+        constexpr float arenaEnd = 4800.0f;
+
+        // État de verrouillage de l'arène
+        bool arenaLocked = false;
+
+        // Initialisation du boss
+        Boss boss{};
+        boss.isAlive = false;
+
+
 
         while (true)
         {
@@ -465,18 +528,45 @@ namespace
                 break;
             }
 
-			if (resetRequested)
-			{
-				resetGame(
+            if (resetRequested)
+            {
+                // Déverrouillage de l'arène
+                arenaLocked = false;
+
+                // Réinitialisation complète du boss
+                boss = Boss{};
+                boss.isAlive = false;
+
+                // Retour au premier niveau
+                currentLevel = startingLevel;
+
+                // Rechargement des données du premier niveau
+                if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+                {
+                    SDL_Log("Erreur de chargement du niveau %d", currentLevel);
+                    return;
+                }
+
+                // Réinitialisation de la porte et des limites du niveau
+                doorBounds.x = doorX;
+                levelendX = doorBounds.x + doorBounds.w;
+
+                // Réinitialisation du joueur et des projectiles
+                resetGame(
                     player,
                     enemies,
                     projectiles,
-					enemyProjectiles,
+                    enemyProjectiles,
                     nextSpawnIndex,
                     ground
                 );
-			}
 
+                // Réinitialisation de la position de réapparition
+                lastSafeX = player.bounds.x;
+                lastSafeY = player.bounds.y;
+
+                SDL_Log("New game started!");
+            }
             // Calcul du temps entre deux images
             const Uint64 currentTicks = SDL_GetTicksNS();
 
@@ -523,6 +613,47 @@ namespace
                     levelendX
                 );
 
+                // Détection de l'entrée dans l'arène
+                if (currentLevel == 2 &&
+                    !arenaLocked &&
+                    player.bounds.x >= arenaStart)
+                {
+                    arenaLocked = true;
+
+                    // Nettoyage avant le combat
+                    enemies.clear();
+                    projectiles.clear();
+                    enemyProjectiles.clear();
+
+                    // Empêcher de nouvelles apparitions classiques
+                    nextSpawnIndex = spawns.size();
+
+                    // Réinitialisation du boss
+                    boss = Boss{};
+
+                    // Position et dimensions du dragon
+                    boss.bounds = {
+                        4550.0f,
+                        180.0f,
+                        144.0f,
+                        128.0f
+                    };
+
+                    boss.isAlive = true; 
+
+                    SDL_Log("Boss arena entered!");
+                }
+
+                // Empêcher le joueur de quitter l'arène
+                if (arenaLocked)
+                {
+                    player.bounds.x = std::clamp(
+                        player.bounds.x,
+                        arenaStart,
+                        arenaEnd - player.bounds.w
+                    );
+                }
+
                 // Gestion du saut et des plateformes
                 updatePlayerOnPlatforms(
                     player,
@@ -530,15 +661,86 @@ namespace
                     jumpHeld,
                     deltaTime,
                     ground.bounds.y,
-                    platforms
+                    platforms,
+                    gaps
                 );
 
-                // Centrage de la caméra avec les limites du niveau
-                const double cameraX = std::clamp(
-                    player.bounds.x + player.bounds.w / 2.0 - width / 2.0,
-                    0.0,
-                    std::max(0.0, static_cast<double>(levelendX - width))
-                );
+                // Mémorisation de la dernière position sûre
+                if (player.isGrounded)
+                {
+                    bool safePosition = true;
+
+                    // Marge de sécurité autour des trous
+                    constexpr float safeMargin = 50.0f;
+
+                    for (const Gap& gap : gaps)
+                    {
+                        if (player.bounds.x + player.bounds.w >
+                            gap.x - safeMargin &&
+                            player.bounds.x <
+                            gap.x + gap.width + safeMargin)
+                        {
+                            safePosition = false;
+                            break;
+                        }
+                    }
+
+                    // Sauvegarde de la position
+                    if (safePosition)
+                    {
+                        lastSafeX = player.bounds.x;
+                        lastSafeY = player.bounds.y;
+                    }
+                }
+
+                // Détection de la chute hors de l'écran
+                if (player.bounds.y >= static_cast<float>(height))
+                {
+                    // Perte d'un point de vie
+                    --player.health;
+
+                    SDL_Log("Player fell! HP: %d", player.health);
+
+                    // Défaite si le joueur n'a plus de vie
+                    if (player.health <= 0)
+                    {
+                        menuIndex = 0;
+                        gameState = GameState::GAME_OVER;
+                        break;
+                    }
+
+                    // Réapparition à la dernière position sûre
+                    player.bounds.x = lastSafeX;
+                    player.bounds.y = lastSafeY;
+
+                    // Réinitialisation de la chute et du saut
+                    player.velocityY = 0.0f;
+                    player.jumpHoldTimer = 0.0f;
+                    player.isGrounded = true;
+
+                    // Protection après la réapparition
+                    player.invincibilityTimer = 1.0f;
+
+                    SDL_Log("Player respawned at X: %.2f", lastSafeX);
+                }
+
+                // Gestion de la caméra
+                double cameraX = 0.0;
+
+                if (arenaLocked)
+                {
+                    // Caméra fixe pendant le combat du boss
+                    cameraX = arenaStart;
+                }
+                else
+                {
+                    // Caméra centrée sur le joueur
+                    cameraX = std::clamp(
+                        player.bounds.x + player.bounds.w / 2.0 - width / 2.0,
+                        0.0,
+                        std::max(0.0, static_cast<double>(levelendX - width))
+                    );
+                }
 
                 // Bord droit de la caméra
                 const float cameraRight =
@@ -568,7 +770,13 @@ namespace
                     // Recherche du support de l'ennemi
                     const SDL_FRect* support = nullptr;
 
-                    // Sol sur toute la longueur du niveau
+                    // Dimensions de la hitbox selon l'espèce
+                    const bool isGoblin = spawn.species == EnemySpecies::Goblin;
+
+                    const float enemyWidth = isGoblin ? 32.0f : 36.0f;
+                    const float enemyHeight = isGoblin ? 32.0f : 28.0f;
+
+                    // Support de patrouille au sol
                     SDL_FRect groundSupport = {
                         0.0f,
                         ground.bounds.y,
@@ -579,6 +787,119 @@ namespace
                     // Apparition sur le sol
                     if (spawn.platformId == "ground")
                     {
+                        const float spawnPosition =
+                            static_cast<float>(spawn.distance);
+
+                        float leftLimit = 0.0f;
+                        float rightLimit = levelendX;
+
+                        bool validSpawn = true;
+
+                        // Recherche des trous à gauche et à droite
+                        for (const Gap& gap : gaps)
+                        {
+                            const float gapLeft = gap.x;
+                            const float gapRight = gap.x + gap.width;
+
+                            // Trou situé à gauche de l'ennemi
+                            if (gapRight <= spawnPosition)
+                            {
+                                leftLimit = std::max(leftLimit, gapRight);
+                            }
+                            // Trou situé à droite de l'ennemi
+                            else if (gapLeft > spawnPosition)
+                            {
+                                rightLimit = std::min(rightLimit, gapLeft);
+                            }
+                            // L'ennemi apparaît dans un trou
+                            else
+                            {
+                                validSpawn = false;
+                                break;
+                            }
+                        }
+
+                        // Empêche une apparition dans le vide
+                        if (!validSpawn)
+                        {
+                            SDL_Log("Enemy spawn inside gap at %d",
+                                spawn.distance);
+
+                            continue;
+                        }
+
+                        // Mémorisation des limites entre les trous
+                        const float segmentLeft = leftLimit;
+                        const float segmentRight = rightLimit;
+
+                        // Séparation des zones de patrouille
+                        // pour éviter la superposition des ennemis
+                        for (const EnemySpawn& other : spawns)
+                        {
+                            // Ignorer les ennemis sur les plateformes
+                            // et l'ennemi en cours de création
+                            if (other.platformId != "ground" ||
+                                &other == &spawn)
+                            {
+                                continue;
+                            }
+
+                            const float otherPosition =
+                                static_cast<float>(other.distance);
+
+                            // Ignorer les ennemis situés dans une autre zone
+                            if (otherPosition < segmentLeft ||
+                                otherPosition >= segmentRight)
+                            {
+                                continue;
+                            }
+
+                            // Empêcher deux apparitions identiques
+                            if (otherPosition == spawnPosition)
+                            {
+                                if (&other < &spawn)
+                                {
+                                    validSpawn = false;
+                                    break;
+                                }
+
+                                continue;
+                            }
+
+                            // Calcul du milieu entre les deux ennemis
+                            const float middle =
+                                (spawnPosition + otherPosition) / 2.0f;
+
+                            // Limitation de la patrouille à gauche
+                            if (otherPosition < spawnPosition)
+                            {
+                                leftLimit = std::max(
+                                    leftLimit,
+                                    middle + 4.0f
+                                );
+                            }
+                            // Limitation de la patrouille à droite
+                            else
+                            {
+                                rightLimit = std::min(
+                                    rightLimit,
+                                    middle - 4.0f
+                                );
+                            }
+                        }
+
+                        if (!validSpawn)
+                        {
+                            SDL_Log("Duplicate enemy spawn at %d",
+                                spawn.distance);
+
+                            continue;
+                        }
+
+                        // Création de la zone de patrouille au sol
+                        groundSupport.x = leftLimit;
+                        groundSupport.w = rightLimit - leftLimit;
+
                         support = &groundSupport;
                     }
                     else
@@ -599,23 +920,11 @@ namespace
                     {
                         SDL_Log("Unknown support: %s",
                             spawn.platformId.c_str());
+
                         continue;
                     }
 
-                    // Dimensions de la hitbox
-                    float enemyWidth = 0.0f;
-                    float enemyHeight = 0.0f;
 
-					if (spawn.species == EnemySpecies::Bat)
-					{
-						enemyWidth = 36.0f;
-						enemyHeight = 28.0f;
-					}
-					else if (spawn.species == EnemySpecies::Goblin)
-					{
-						enemyWidth = 32.0f;
-						enemyHeight = 32.0f;
-					}
                     const SDL_FRect& p = *support;
 
                     // Vérification de la largeur du support
@@ -623,6 +932,7 @@ namespace
                     {
                         SDL_Log("Support too narrow: %s",
                             spawn.platformId.c_str());
+
                         continue;
                     }
 
@@ -670,6 +980,27 @@ namespace
                 {
                     if (enemy.isAlive)
                     {
+                        // Distance d'activation des ennemis
+                        constexpr float activationMargin = 200.0f;
+
+                        // Vérification de la proximité avec la caméra
+                        const bool nearCamera =
+                            enemy.bounds.x + enemy.bounds.w >=
+                            static_cast<float>(cameraX) - activationMargin &&
+                            enemy.bounds.x <=
+                            cameraRight + activationMargin &&
+                            enemy.bounds.y + enemy.bounds.h >=
+                            -activationMargin &&
+                            enemy.bounds.y <=
+                            static_cast<float>(height) + activationMargin;
+
+                        // Désactivation des tirs hors de la zone d'activation
+                        if (enemy.type == EnemyType::Aimed && !nearCamera)
+                        {
+                            enemy.shotCooldown = 1.0f;
+                            continue;
+                        }
+
                         updateEnemy(
                             enemy,
                             deltaTime,
@@ -677,7 +1008,7 @@ namespace
                             enemyProjectiles
                         );
 
-                        // Patrouille entre les deux bords de la plateforme
+                        // Patrouille entre les limites de déplacement
                         if (enemy.patrolsPlatform)
                         {
                             if (enemy.velocityX < 0.0f &&
@@ -696,11 +1027,47 @@ namespace
                     }
                 }
 
+                // Mise à jour du boss
+                if (arenaLocked && boss.isAlive)
+                {
+                    updateBoss(
+                        boss,
+                        deltaTime,
+                        player.bounds,
+                        enemyProjectiles
+                    );
+                }
+
                 // Mise à jour des projectiles ennemis
                 for (auto it = enemyProjectiles.begin();
                     it != enemyProjectiles.end(); )
                 {
                     updateProjectile(*it, deltaTime);
+
+                    // Marge de suppression hors caméra
+                    constexpr float projectileMargin = 200.0f;
+
+                    // Limites de suppression des projectiles
+                    const float cameraLeft =
+                        static_cast<float>(cameraX) - projectileMargin;
+
+                    const float cameraLimitRight =
+                        cameraRight + projectileMargin;
+
+                    const float cameraTop = -projectileMargin;
+
+                    const float cameraBottom =
+                        static_cast<float>(height) + projectileMargin;
+
+                    // Suppression des projectiles trop éloignés de la caméra
+                    if (it->bounds.x + it->bounds.w < cameraLeft ||
+                        it->bounds.x > cameraLimitRight ||
+                        it->bounds.y + it->bounds.h < cameraTop ||
+                        it->bounds.y > cameraBottom)
+                    {
+                        it = enemyProjectiles.erase(it);
+                        continue;
+                    }
 
                     // Collision entre un projectile ennemi et le joueur
                     if (SDL_HasRectIntersectionFloat(
@@ -783,17 +1150,102 @@ namespace
                 for (auto it = projectiles.begin();
                     it != projectiles.end(); )
                 {
+                    // Mémorisation de la position précédente
+                    const SDL_FRect previousBounds = it->bounds;
+
                     updateProjectile(*it, deltaTime);
 
-                    // Rebond du projectile sur le sol
+                    // Position précédente et actuelle du bas du projectile
+                    const float previousBottom =
+                        previousBounds.y + previousBounds.h;
+
+                    const float currentBottom =
+                        it->bounds.y + it->bounds.h;
+
+                    // Rebond uniquement lors du franchissement du sol
                     if (it->velocityY > 0.0f &&
-                        it->bounds.y + it->bounds.h >= ground.bounds.y)
+                        previousBottom <= ground.bounds.y &&
+                        currentBottom >= ground.bounds.y &&
+                        currentBottom > previousBottom)
                     {
-                        it->bounds.y = ground.bounds.y - it->bounds.h;
-                        it->velocityY = -it->velocityY;
+                        // Calcul du moment du contact avec le sol
+                        const float contactTime =
+                            (ground.bounds.y - previousBottom) /
+                            (currentBottom - previousBottom);
+
+                        // Position horizontale du projectile au contact
+                        const float projectileCenterX =
+                            previousBounds.x +
+                            previousBounds.w / 2.0f +
+                            (it->bounds.x - previousBounds.x) * contactTime;
+
+                        bool aboveGap = false;
+
+                        // Vérification de la présence d'un trou
+                        for (const Gap& gap : gaps)
+                        {
+                            if (projectileCenterX >= gap.x &&
+                                projectileCenterX < gap.x + gap.width)
+                            {
+                                aboveGap = true;
+                                break;
+                            }
+                        }
+
+                        // Rebond uniquement sur une partie solide
+                        if (!aboveGap &&
+                            projectileCenterX >= 0.0f &&
+                            projectileCenterX < levelendX)
+                        {
+                            it->bounds.y = ground.bounds.y - it->bounds.h;
+
+                            it->velocityY = -it->velocityY;
+                        }
+                    }
+
+                    // Marge de suppression hors caméra
+                    constexpr float projectileMargin = 200.0f;
+
+                    // Suppression des projectiles trop éloignés
+                    // ou tombés dans le vide
+                    if (it->bounds.x + it->bounds.w <
+                        static_cast<float>(cameraX) - projectileMargin ||
+                        it->bounds.x > cameraRight + projectileMargin ||
+                        it->bounds.y + it->bounds.h < -projectileMargin ||
+                        it->bounds.y >= static_cast<float>(height))
+                    {
+                        it = projectiles.erase(it);
+                        continue;
                     }
 
                     bool hitEnemy = false;
+
+                    // Collision entre un projectile du joueur et le boss
+                    if (arenaLocked && boss.isAlive &&
+                        SDL_HasRectIntersectionFloat(
+                            &it->bounds, &boss.bounds))
+                    {
+                        // Perte d'un point de vie
+                        --boss.health;
+
+                        SDL_Log("Boss HP: %d / %d",
+                            boss.health, boss.maxHealth);
+
+                        // Vérification de la mort du boss
+                        if (boss.health <= 0)
+                        {
+                            boss.isAlive = false;
+
+                            // Récompense pour la victoire contre le boss
+                            player.score += 1000;
+
+                            SDL_Log("Boss defeated!");
+                        }
+
+                        // Suppression du projectile
+                        it = projectiles.erase(it);
+                        continue;
+                    }
 
                     // Collision entre un projectile et les ennemis
                     for (Enemy& enemy : enemies)
@@ -853,6 +1305,21 @@ namespace
                     }
                 }
 
+                // Collision directe entre le joueur et le boss
+                if (arenaLocked &&
+                    boss.isAlive &&
+                    player.health > 0 &&
+                    player.invincibilityTimer <= 0.0f &&
+                    SDL_HasRectIntersectionFloat(
+                        &player.bounds, &boss.bounds))
+                {
+                    --player.health;
+
+                    player.invincibilityTimer = 1.0f;
+
+                    SDL_Log("Player health: %d", player.health);
+                }
+
                 // Passage à l'écran de défaite
                 if (player.health <= 0)
                 {
@@ -861,14 +1328,58 @@ namespace
                     break;
                 }
 
-                // Vérification de l'arrivée du joueur à la porte
-                if (player.bounds.x + player.bounds.w >=
-                    levelendX - 4.0f && player.isGrounded)
+                // Victoire après la mort du dragon
+                if (arenaLocked && !boss.isAlive && player.health > 0)
                 {
-                    SDL_Log("Level completed!");
-
-                    menuIndex = 0;
                     gameState = GameState::VICTORY;
+                    menuIndex = 0;
+                    break;
+                }
+
+                // Passage au niveau suivant
+                if (currentLevel == 1 &&
+                    player.bounds.x + player.bounds.w >= levelendX - 4.0f &&
+                    player.isGrounded)
+                {
+                    currentLevel++;
+
+                    // Chargement du nouveau niveau
+                    if (!loadLevel(currentLevel, spawns, platforms, gaps, doorX))
+                    {
+                        SDL_Log("Erreur de chargement du niveau %d", currentLevel);
+                        return;
+                    }
+
+                    // Suppression des ennemis et projectiles du niveau précédent
+                    enemies.clear();
+                    projectiles.clear();
+                    enemyProjectiles.clear();
+
+                    nextSpawnIndex = 0;
+
+                    // Repositionnement du joueur
+                    player.bounds.x = 0.0f;
+                    player.bounds.y = ground.bounds.y - player.bounds.h;
+
+                    // Réinitialisation du mouvement
+                    player.velocityY = 0.0f;
+                    player.isGrounded = true;
+                    player.jumpHoldTimer = 0.0f;
+                    player.facingX = 1.0f;
+
+                    // Protection temporaire
+                    player.invincibilityTimer = 1.0f;
+
+                    // Mise à jour de la dernière position sûre
+                    lastSafeX = player.bounds.x;
+                    lastSafeY = player.bounds.y;
+
+                    // Actualisation de la porte et des limites du niveau
+                    doorBounds.x = doorX;
+                    levelendX = doorBounds.x + doorBounds.w;
+
+                    SDL_Log("Level %d loaded!", currentLevel);
+
                     break;
                 }
 
@@ -877,7 +1388,9 @@ namespace
                     renderer,
                     ground,
                     platforms,
+                    gaps,
                     platformTexture,
+                    dungeonTexture,
                     doorBounds,
                     doorTexture,
                     player,
@@ -887,6 +1400,8 @@ namespace
                     direction,
                     textures,
                     enemyTextures,
+                    boss,
+                    bossTextures,
                     layers,
                     cameraX,
                     levelProgress,
@@ -947,21 +1462,27 @@ int Game::run()
         return 1;
     }
 
-    // Chargement des textures du joueur et des ennemis
+    // Chargement des textures
     SlimeTextures textures{};
     EnemyTextures enemyTextures{};
+    BossTextures bossTextures{};
 
-    const bool loaded = loadSlimeTextures(renderer, textures);
-    const bool enemyLoaded = loadEnemyTextures(renderer, enemyTextures);
+    const bool loaded =
+        loadSlimeTextures(renderer, textures);
 
-    if (loaded && enemyLoaded)
+    const bool enemyLoaded =
+        loadEnemyTextures(renderer, enemyTextures);
+
+    const bool bossLoaded =
+        loadBossTextures(renderer, bossTextures);
+
+    if (loaded && enemyLoaded && bossLoaded)
     {
-        play(renderer, textures, enemyTextures);
+        play(renderer, textures, enemyTextures, bossTextures);
     }
-
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
-    return loaded && enemyLoaded ? 0 : 1;
+    return loaded && enemyLoaded && bossLoaded ? 0 : 1;
 }

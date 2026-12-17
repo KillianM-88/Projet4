@@ -1,5 +1,6 @@
 #include "Renderer.h"
 #include "Enemy.h"
+#include "Dungeon.h"
 
 #include <SDL3_image/SDL_image.h>
 #include <algorithm>
@@ -136,6 +137,7 @@ namespace
             col, row, destination);
     }
 
+
 	void drawGoblin(SDL_Renderer* renderer, const Enemy& enemy,
 		SDL_Texture* goblinTexture, double cameraX)
 	{
@@ -159,6 +161,78 @@ namespace
 		drawSprite(renderer, goblinTexture, cellSize,
 			col, row, destination);
 	}
+
+    // Affichage et animation du dragon
+    void drawBoss(
+        SDL_Renderer* renderer,
+        const Boss& boss,
+        const BossTextures& bossTextures,
+        double cameraX)
+    {
+        if (!boss.isAlive)
+        {
+            return;
+        }
+
+        // Dimensions d'une image du dragon
+        constexpr float frameWidth = 144.0f;
+        constexpr float frameHeight = 128.0f;
+
+        // Animation du dragon
+        const Uint64 timeMs = SDL_GetTicks();
+
+        int frameIndex =
+            static_cast<int>((timeMs / 150) % 3);
+
+        // Texture de la première phase
+        SDL_Texture* currentTexture = bossTextures.blue;
+
+        if (boss.phase == BossPhase::PhaseTwo)
+        {
+            currentTexture = bossTextures.red;
+        }
+
+        // Orientation du dragon vers la gauche
+        constexpr int row = 3;
+
+        // Sélection de l'image dans la spritesheet
+        SDL_FRect source{
+            frameIndex * frameWidth,
+            row * frameHeight,
+            frameWidth,
+            frameHeight
+        };
+
+        // Position du dragon à l'écran
+        SDL_FRect destination{
+            boss.bounds.x - static_cast<float>(cameraX),
+            boss.bounds.y,
+            boss.bounds.w,
+            boss.bounds.h
+        };
+
+        // Clignotement avant une attaque
+        if (boss.isPreparingAttack)
+        {
+            const Uint64 flash = (timeMs / 100) % 2;
+
+            if (flash == 0)
+            {
+                SDL_SetTextureAlphaMod(currentTexture, 100);
+            }
+        }
+
+        // Affichage du dragon
+        SDL_RenderTexture(
+            renderer,
+            currentTexture,
+            &source,
+            &destination
+        );
+
+        // Rétablissement de l'opacité normale
+        SDL_SetTextureAlphaMod(currentTexture, 255);
+    }
 
     // Affichage de l'ennemi selon son espèce
     void drawEnemy(SDL_Renderer* renderer, const Enemy& enemy,
@@ -220,8 +294,31 @@ bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures)
     return textures.bat != nullptr && textures.goblin != nullptr;
 }
 
+// Chargement des textures du dragon
+bool loadBossTextures(
+    SDL_Renderer* renderer,
+    BossTextures& textures)
+{
+    textures.blue = loadTexture(
+        renderer,
+        "assets/sprites/boss/dragon bleu.png"
+    );
+
+    textures.red = loadTexture(
+        renderer,
+        "assets/sprites/boss/dragon rouge.png"
+    );
+
+    return textures.blue && textures.red;
+}
+
 // Affichage de la vie, du score et de la position
-void drawHud(SDL_Renderer* renderer, const Player& player, float levelProgress, int currentLevel)
+void drawHud(
+    SDL_Renderer* renderer,
+    const Player& player,
+    float levelProgress,
+    int currentLevel,
+    const Boss& boss)
 {
     const float scale = 3.0f;
     const float scalePos = 2.0f;
@@ -258,34 +355,116 @@ void drawHud(SDL_Renderer* renderer, const Player& player, float levelProgress, 
     // Rétablissement de l'échelle normale
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 
-    //fond barre progression
-    SDL_FRect progressBackground{
-        250.0f,
-        20.0f,
-        300.0f,
-        15.0f
-    };
+    // Affichage de la barre de vie de Ragnarok
+    if (currentLevel == 2 && boss.isAlive)
+    {
+        // Calcul du pourcentage de vie
+        const float healthRatio =
+            static_cast<float>(boss.health) / boss.maxHealth;
 
-    SDL_SetRenderDrawColor(renderer, 60, 60, 60, 255);
-    SDL_RenderFillRect(renderer, &progressBackground);
+        // Fond de la barre de vie
+        SDL_FRect bossBackground{
+            250.0f,
+            30.0f,
+            300.0f,
+            18.0f
+        };
 
-    // Barre de progression du joueur
-    SDL_FRect progressBar = progressBackground;
+        SDL_SetRenderDrawColor(renderer, 45, 20, 25, 255);
+        SDL_RenderFillRect(renderer, &bossBackground);
 
-    progressBar.w = progressBackground.w * levelProgress;
+        // Barre de vie restante
+        SDL_FRect bossBar = bossBackground;
+        bossBar.w = bossBackground.w * healthRatio;
 
-    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
-    SDL_RenderFillRect(renderer, &progressBar);
+        if (boss.phase == BossPhase::PhaseOne)
+        {
+            // Première phase : bleu
+            SDL_SetRenderDrawColor(renderer, 50, 150, 255, 255);
+        }
+        else
+        {
+            // Deuxième phase : rouge
+            SDL_SetRenderDrawColor(renderer, 255, 50, 50, 255);
+        }
 
-    // Calcul du Pourcentage 
-    int percentage = static_cast<int>(levelProgress * 100.0f);
+        SDL_RenderFillRect(renderer, &bossBar);
 
-    // Affichage du pourcentage
+
+        // Contour de la barre
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_RenderRect(renderer, &bossBackground);
+
+        // Affichage du nom du boss
+        SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+
+        SDL_RenderDebugText(
+            renderer,
+            168.0f,
+            4.0f,
+            "RAGNAROK"
+        );
+
+        // Affichage des points de vie
+        SDL_RenderDebugTextFormat(
+            renderer,
+            172.0f,
+            26.0f,
+            "%d / %d",
+            boss.health,
+            boss.maxHealth
+        );
+
+        // Rétablissement de l'échelle normale
+        SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+
+
+    }
+
+    else
+    {
+        // Fond de la barre de progression
+        SDL_FRect progressBackground{
+            250.0f,
+            20.0f,
+            300.0f,
+            15.0f
+        };
+
+        SDL_SetRenderDrawColor(renderer, 60, 60, 60, 255);
+        SDL_RenderFillRect(renderer, &progressBackground);
+
+        // Barre de progression du joueur
+        SDL_FRect progressBar = progressBackground;
+
+        progressBar.w = progressBackground.w * levelProgress;
+
+        SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+        SDL_RenderFillRect(renderer, &progressBar);
+
+        // Calcul du pourcentage
+        int percentage =
+            static_cast<int>(levelProgress * 100.0f);
+
+        // Affichage du pourcentage
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+
+        SDL_RenderDebugTextFormat(
+            renderer,
+            188.0f,
+            22.0f,
+            "%d%%",
+            percentage
+        );
+
+        SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    }
+
+    // Affichage permanent du niveau actuel
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_SetRenderScale(renderer, 2.0f, 2.0f);
 
-
-    // Affichage du niveau actuel
     SDL_RenderDebugTextFormat(
         renderer,
         300.0f,
@@ -294,18 +473,8 @@ void drawHud(SDL_Renderer* renderer, const Player& player, float levelProgress, 
         currentLevel
     );
 
-    // Pourcentage
-    SDL_RenderDebugTextFormat(
-        renderer,
-        188.0f,
-        22.0f,
-        "%d%%",
-        percentage
-    );
-
+    // Rétablissement de l'échelle normale
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
-
-    
 }
 
 // Affichage de toute la scène
@@ -313,7 +482,9 @@ void drawScene(
     SDL_Renderer* renderer,
     const Ground& ground,
     const std::vector<Platform>& platforms,
+    const std::vector<Gap>& gaps,
 	SDL_Texture* platformTexture,
+    SDL_Texture* dungeonTexture,
     SDL_FRect doorBounds,
 	SDL_Texture* doorTexture,
     const Player& player,
@@ -323,6 +494,8 @@ void drawScene(
     float direction,
     const SlimeTextures& textures,
     const EnemyTextures& enemyTextures,
+    const Boss& boss,
+    const BossTextures& bossTextures,
     const std::array<Layer, 5>& layers,
     double cameraX,
     float levelProgress,
@@ -334,6 +507,16 @@ void drawScene(
 
     // Affichage du parallax
     drawLayers(renderer, layers, cameraX);
+
+    if (currentLevel == 2)
+    {
+        drawDungeon(
+            renderer,
+            dungeonTexture,
+            cameraX,
+            player.bounds.x
+        );
+    }
 
     // Affichage du sol texturé
     if (ground.texture)
@@ -358,21 +541,94 @@ void drawScene(
 
             for (float x = -offset; x < ground.bounds.w; x += tileW)
             {
-                SDL_FRect destination{
-                    x,
-                    ground.bounds.y,
-                    tileW,
-                    ground.bounds.h
-                };
+                const float worldX = x + static_cast<float>(cameraX);
+                const float tileRight = worldX + tileW;
+                float visibleStart = worldX;
 
-                SDL_RenderTexture(
-                    renderer,
-                    ground.texture,
-                    nullptr,
-                    &destination
-                );
+                for (const Gap& gap : gaps)
+                {
+                    const float gapLeft = gap.x;
+                    const float gapRight = gap.x + gap.width;
+
+                    if (worldX < gapRight && tileRight > gapLeft)
+                    {
+                        const float visibleWidth = gapLeft - visibleStart;
+
+                        if (visibleWidth > 0.0f)
+                        {
+                            SDL_FRect source{
+                                visibleStart - worldX,
+                                0.0f,
+                                visibleWidth,
+                                tileH
+                            };
+
+                            SDL_FRect destination{
+                                visibleStart - static_cast<float>(cameraX),
+                                ground.bounds.y,
+                                visibleWidth,
+                                ground.bounds.h
+                            };
+
+                            SDL_RenderTexture(
+                                renderer,
+                                ground.texture,
+                                &source,
+                                &destination
+                            );
+                        }
+
+                        visibleStart = std::max(visibleStart, gapRight);
+
+
+                    }
+                }
+
+                
+
+
+                // Dessiner la partie restante de la tuile
+                const float remainingWidth = tileRight - visibleStart;
+
+                if (remainingWidth > 0.0f)
+                {
+                    SDL_FRect source{
+                        visibleStart - worldX,
+                        0.0f,
+                        remainingWidth,
+                        tileH
+                    };
+
+                    SDL_FRect destination{
+                        visibleStart - static_cast<float>(cameraX),
+                        ground.bounds.y,
+                        remainingWidth,
+                        ground.bounds.h
+                    };
+
+                    SDL_RenderTexture(
+                        renderer,
+                        ground.texture,
+                        &source,
+                        &destination
+                    );
+                }
             }
+
         }
+    }
+
+    // Apparition progressive du sol du donjon
+    if (currentLevel == 2)
+    {
+        drawDungeonGround(
+            renderer,
+            dungeonTexture,
+            ground.bounds,
+            gaps,
+            cameraX,
+            player.bounds.x
+        );
     }
 
     // Affichage des plateformes
@@ -380,17 +636,26 @@ void drawScene(
     for (const Platform& platform : platforms)
     {
         SDL_FRect screenBounds = platform.bounds;
-
+        
         screenBounds.x -= static_cast<float>(cameraX);
 		screenBounds.y -= 5.0f; // Ajustement pour éviter un petit espace
 		screenBounds.h += 5.0f; // Ajustement pour éviter un petit espace
 
         SDL_RenderTexture(renderer, platformTexture, nullptr, &screenBounds);
     }
-	// Affichage de la porte
-	SDL_FRect doorScreen = doorBounds;
-	doorScreen.x -= static_cast<float>(cameraX);
-	SDL_RenderTexture(renderer, doorTexture, nullptr, &doorScreen);
+    // Affichage de la porte uniquement au niveau 1
+    if (currentLevel == 1)
+    {
+        SDL_FRect doorScreen = doorBounds;
+        doorScreen.x -= static_cast<float>(cameraX);
+
+        SDL_RenderTexture(
+            renderer,
+            doorTexture,
+            nullptr,
+            &doorScreen
+        );
+    }
 
     // Affichage de tous les ennemis
     for (const Enemy& enemy : enemies)
@@ -407,6 +672,10 @@ void drawScene(
         debugBox.x -= static_cast<float>(cameraX);
         SDL_RenderRect(renderer, &debugBox);
     }
+
+    // Affichage du boss
+    drawBoss(renderer, boss, bossTextures, cameraX);
+
 
     // Affichage des projectiles du joueur
     SDL_SetRenderDrawColor(renderer, 70, 220, 255, 255);
@@ -436,7 +705,7 @@ void drawScene(
     drawPlayer(renderer, player, direction, textures, cameraX, doorBounds);
 
     // Affichage de l'interface
-    drawHud(renderer, player,levelProgress, currentLevel);
+    drawHud(renderer, player, levelProgress, currentLevel, boss);
 
     SDL_RenderPresent(renderer);
 }
