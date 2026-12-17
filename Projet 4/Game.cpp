@@ -951,12 +951,16 @@ namespace
                     newEnemy.patrolRight = p.x + p.w - enemyWidth;
                     newEnemy.patrolsPlatform = true;
 
-                    // Apparition au bord droit de la caméra
-                    const float spawnX = std::clamp(
-                        cameraRight,
-                        newEnemy.patrolLeft,
-                        newEnemy.patrolRight
-                    );
+                    float left = newEnemy.patrolLeft;
+                    float right = newEnemy.patrolRight;
+
+                    if (spawn.platformId == "ground")
+                    {
+                        left = std::max(left, spawn.distance - 90.0f);
+                        right = std::min(right, spawn.distance + 90.0f);
+                    }
+
+                    const float spawnX = left + (right - left) * spawn.entry / 7.0f;
 
                     newEnemy.bounds = {
                         spawnX,
@@ -976,7 +980,7 @@ namespace
                     // Ajout de l'ennemi
                     enemies.push_back(newEnemy);
 
-                    SDL_Log("Spawn triggered at %d", spawn.distance);
+                    SDL_Log("Spawn at %d, entry %d, X = %.1f", spawn.distance, spawn.entry, spawnX);
                 }
 
                 // Mise à jour de tous les ennemis
