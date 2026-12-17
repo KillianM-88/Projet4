@@ -26,6 +26,7 @@ struct Enemy
     SDL_FRect bounds{};
     float velocityX = -120.0f;
     float startY = 0.0f;
+    float flightTime = 0.0f;
     int health = 3;
     bool isAlive = true;
 

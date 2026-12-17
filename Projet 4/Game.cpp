@@ -951,36 +951,28 @@ namespace
                     newEnemy.patrolRight = p.x + p.w - enemyWidth;
                     newEnemy.patrolsPlatform = true;
 
-                    float left = newEnemy.patrolLeft;
-                    float right = newEnemy.patrolRight;
+                    const float spawnX = std::clamp(
+                        isGoblin ? static_cast<float>(spawn.distance) : cameraRight,
+                        newEnemy.patrolLeft,
+                        newEnemy.patrolRight
+                    );
 
-                    if (spawn.platformId == "ground")
+                    float spawnY = p.y - enemyHeight;
+                    if (!isGoblin)
                     {
-                        left = std::max(left, spawn.distance - 90.0f);
-                        right = std::min(right, spawn.distance + 90.0f);
+                        const float top = 110.0f;
+                        const float bottom = ground.bounds.y - 82.0f;
+                        const float centerY = top + (bottom - top) * spawn.entry / 7.0f;
+                        spawnY = centerY - enemyHeight / 2.0f;
                     }
 
-                    const float spawnX = left + (right - left) * spawn.entry / 7.0f;
-
-                    newEnemy.bounds = {
-                        spawnX,
-                        p.y - enemyHeight,
-                        enemyWidth,
-                        enemyHeight
-                    };
-
-                    // Ajustement des ennemis oscillants
-                    if (newEnemy.type == EnemyType::Oscillating)
-                    {
-                        newEnemy.bounds.y -= 50.0f;
-                    }
-
-                    newEnemy.startY = newEnemy.bounds.y;
+                    newEnemy.bounds = { spawnX, spawnY, enemyWidth, enemyHeight };
+                    newEnemy.startY = spawnY;
 
                     // Ajout de l'ennemi
                     enemies.push_back(newEnemy);
 
-                    SDL_Log("Spawn at %d, entry %d, X = %.1f", spawn.distance, spawn.entry, spawnX);
+                    SDL_Log("Spawn at %d, entry %d, X = %.1f, Y = %.1f", spawn.distance, spawn.entry, spawnX, spawnY);
                 }
 
                 // Mise à jour de tous les ennemis
