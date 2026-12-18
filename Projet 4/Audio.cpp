@@ -66,7 +66,7 @@ bool loadGameAudio(GameAudio& audio)
 	bool attackOk = loadSound(audio.attackSound, "assets/audio/shoot.wav");
 	bool jumpOk   = loadSound(audio.jumpSound,   "assets/audio/shoot.wav");
 	bool damageOk = loadSound(audio.damageSound, "assets/audio/shoot.wav");
-	bool musicOk  = loadSound(audio.Music, "assets/audio/shoot.wav");
+	bool musicOk  = loadSound(audio.Music, "assets/audio/Music.wav");
 
 	return attackOk && jumpOk && damageOk && musicOk;
 	// Plus tard : return attackOk && damageOk && jumpOk && musicOk;
