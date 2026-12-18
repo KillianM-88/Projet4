@@ -63,13 +63,20 @@ void freeSound(Sound& sound)
 
 bool loadGameAudio(GameAudio& audio)
 {
-	bool attackOk = loadSound(audio.attackSound, "assets/audio/shoot.wav");
-	bool jumpOk   = loadSound(audio.jumpSound,   "assets/audio/shoot.wav");
-	bool damageOk = loadSound(audio.damageSound, "assets/audio/shoot.wav");
-	bool musicOk  = loadSound(audio.Music, "assets/audio/shoot.wav");
+    if (SDL_GetPathInfo("assets/audio/jump.wav", nullptr))
+    {
+        loadSound(audio.jumpSound, "assets/audio/jump.wav");
+    }
+    if (SDL_GetPathInfo("assets/audio/damage.wav", nullptr))
+    {
+        loadSound(audio.damageSound, "assets/audio/damage.wav");
+    }
+    if (SDL_GetPathInfo("assets/audio/music.wav", nullptr))
+    {
+        loadSound(audio.Music, "assets/audio/music.wav");
+    }
 
-	return attackOk && jumpOk && damageOk && musicOk;
-	// Plus tard : return attackOk && damageOk && jumpOk && musicOk;
+    return loadSound(audio.attackSound, "assets/audio/shoot.wav");
 }
 
 void freeGameAudio(GameAudio& audio)

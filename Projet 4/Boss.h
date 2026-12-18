@@ -34,9 +34,6 @@ struct Boss
 
     // flash apres dégats
     float hitFlashTimer = 0.0f;
-
-    bool isDying = false;
-    float deathTimer = 0.0f;
 };
 
 void updateBoss(
