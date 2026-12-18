@@ -1370,8 +1370,30 @@ namespace
                     break;
                 }
 
+                const bool doorVisible = levelEndWhen == "playerReachesDoor" && cameraRight >= doorX;
+                int remainingEnemies = 0;
+                bool waveFinished = false;
+
+                if (doorVisible)
+                {
+                    const SDL_FRect lastScreen{
+                        std::max(0.0f, levelendX - width), 0.0f,
+                        std::min(levelendX, static_cast<float>(width)), static_cast<float>(height)
+                    };
+
+                    for (const Enemy& enemy : enemies)
+                    {
+                        if (enemy.isAlive && SDL_HasRectIntersectionFloat(&enemy.bounds, &lastScreen))
+                        {
+                            ++remainingEnemies;
+                        }
+                    }
+
+                    waveFinished = nextSpawnIndex == spawns.size() && remainingEnemies == 0;
+                }
+
                 // Passage au niveau suivant
-                if (levelEndWhen == "playerReachesDoor" &&
+                if (waveFinished &&
                     player.bounds.x + player.bounds.w >= levelendX - 4.0f &&
                     player.isGrounded)
                 {
@@ -1450,6 +1472,26 @@ namespace
                     currentLevel,
                     levelTitle
                 );
+
+                if (doorVisible)
+                {
+                    SDL_FRect banner{ 176, 98, 448, 32 };
+                    SDL_SetRenderDrawColor(renderer, 15, 23, 38, 255);
+                    SDL_RenderFillRect(renderer, &banner);
+                    SDL_SetRenderScale(renderer, 2.0f, 2.0f);
+                    if (waveFinished)
+                    {
+                        SDL_SetRenderDrawColor(renderer, 100, 255, 160, 255);
+                        SDL_RenderDebugText(renderer, 148, 53, "Porte ouverte");
+                    }
+                    else
+                    {
+                        SDL_SetRenderDrawColor(renderer, 255, 210, 90, 255);
+                        SDL_RenderDebugTextFormat(renderer, 116, 53,
+                            "Ennemis restants : %d", remainingEnemies + static_cast<int>(spawns.size() - nextSpawnIndex));
+                    }
+                    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+                }
 
                 if (debugMode)
                 {
