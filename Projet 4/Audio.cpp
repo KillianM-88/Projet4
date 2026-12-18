@@ -73,7 +73,7 @@ bool loadGameAudio(GameAudio& audio)
     }
     if (SDL_GetPathInfo("assets/audio/music.wav", nullptr))
     {
-        loadSound(audio.Music, "assets/audio/music.wav");
+        loadSound(audio.Music, "assets/audio/Music.wav");
     }
 
     return loadSound(audio.attackSound, "assets/audio/shoot.wav");
