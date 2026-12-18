@@ -111,22 +111,22 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>C:\Dev\SDL3\include;C:\Dev\SDL3_image\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\SDL3\include;$(SolutionDir)external\SDL3_image\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\Dev\SDL3\lib\x64;C:\Dev\SDL3_image\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(SolutionDir)external\SDL3\lib\x64;$(SolutionDir)external\SDL3_image\lib\x64</AdditionalLibraryDirectories>
       <AdditionalDependencies>SDL3.lib;SDL3_image.lib</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
     <PostBuildEvent>
-      <Command>copy /Y "C:\Dev\SDL3\lib\x64\SDL3.dll" "$(TargetDir)SDL3.dll"
-copy /Y "C:\Dev\SDL3_image\lib\x64\SDL3_image.dll" "$(TargetDir)SDL3_image.dll"
+      <Command>copy /Y "$(SolutionDir)external\SDL3\lib\x64\SDL3.dll"
+copy /Y "$(SolutionDir)external\SDL3_image\lib\x64\SDL3_image.dll" "$(TargetDir)SDL3_image.dll"
 xcopy /E /I /Y "$(ProjectDir)assets" "$(TargetDir)assets\"
-copy/Y "C:\Dev\SDL3\lib\x64\SDL3.dll"</Command>
+copy/Y "$(SolutionDir)external\SDL3\lib\x64\SDL3.dll"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -138,22 +138,22 @@ copy/Y "C:\Dev\SDL3\lib\x64\SDL3.dll"</Command>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>C:\Dev\SDL3\include;C:\Dev\SDL3_image\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\SDL3\include;$(SolutionDir)external\SDL3_image\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\Dev\SDL3\lib\x64;C:\Dev\SDL3_image\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(SolutionDir)external\SDL3\lib\x64;$(SolutionDir)external\SDL3_image\lib\x64</AdditionalLibraryDirectories>
       <AdditionalDependencies>SDL3.lib;SDL3_image.lib</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
     <PostBuildEvent>
-      <Command>copy /Y "C:\Dev\SDL3\lib\x64\SDL3.dll" "$(TargetDir)SDL3.dll"
-copy /Y "C:\Dev\SDL3_image\lib\x64\SDL3_image.dll" "$(TargetDir)SDL3_image.dll"
+      <Command>copy /Y "$(SolutionDir)external\SDL3\lib\x64\SDL3.dll"
+copy /Y "$(SolutionDir)external\SDL3_image\lib\x64\SDL3_image.dll" "$(TargetDir)SDL3_image.dll"
 xcopy /E /I /Y "$(ProjectDir)assets" "$(TargetDir)assets\"
-copy/Y "C:\Dev\SDL3\lib\x64\SDL3.dll"</Command>
+copy/Y "$(SolutionDir)external\SDL3\lib\x64\SDL3.dll"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
