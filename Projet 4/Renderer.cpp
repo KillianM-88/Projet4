@@ -43,6 +43,47 @@ namespace
         SDL_RenderTexture(renderer, texture, &source, &destination);
     }
 
+    void drawProjectile(SDL_Renderer* renderer, const Projectile& shot,
+        SDL_Texture* texture, double cameraX, bool isWater)
+    {
+        SDL_FRect bounds = shot.bounds;
+        bounds.x -= static_cast<float>(cameraX);
+
+        if (!texture)
+        {
+            SDL_RenderFillRect(renderer, &bounds);
+            return;
+        }
+
+        const int columns = isWater ? 9 : 8;
+        const int rows = isWater ? 5 : 1;
+        const float fps = isWater ? 30.0f : 16.0f;
+        const int frame = static_cast<int>(shot.animationTime * fps) % (columns * rows);
+        const int col = frame % columns;
+        const int row = frame / columns;
+
+        const int x = col * texture->w / columns;
+        const int y = row * texture->h / rows;
+        SDL_FRect source{
+            static_cast<float>(x),
+            static_cast<float>(y),
+            static_cast<float>((col + 1) * texture->w / columns - x),
+            static_cast<float>((row + 1) * texture->h / rows - y)
+        };
+
+        const float size = bounds.w * 4.0f;
+        SDL_FPoint head{ size * (isWater ? 0.78f : 0.72f), size * 0.5f };
+        SDL_FRect destination{
+            bounds.x + bounds.w / 2.0f - head.x,
+            bounds.y + bounds.h / 2.0f - head.y,
+            size, size
+        };
+
+        const double angle = std::atan2(shot.velocityY, shot.velocityX) * 180.0 / 3.14159265;
+        SDL_RenderTextureRotated(renderer, texture, &source, &destination,
+            angle, &head, SDL_FLIP_NONE);
+    }
+
     // Affichage du joueur
     void drawPlayer(SDL_Renderer* renderer, const Player& player,
         float direction, const SlimeTextures& textures, double cameraX, const SDL_FRect& doorBounds)
@@ -101,7 +142,7 @@ namespace
             cellSize
         };
 
-		float darkness = std::clamp((player.bounds.x + player.bounds.w - doorBounds.x) / doorBounds.w, 0.0f, 1.0f);
+        float darkness = std::clamp((player.bounds.x + player.bounds.w - doorBounds.x) / doorBounds.w, 0.0f, 1.0f);
         const Uint8 shade = static_cast<Uint8>(255.0f * (1.0f - darkness * 0.85f));
 
         SDL_SetTextureColorMod(currentTexture, shade, shade, shade);
@@ -117,14 +158,14 @@ namespace
         constexpr float cellSize = 32.0f;
 
         int row = 3;
-		if (enemy.velocityX > 0.0f)
-		{
-			row = 1;
-		}
+        if (enemy.velocityX > 0.0f)
+        {
+            row = 1;
+        }
 
         int col = static_cast<int>((SDL_GetTicks() / 120) % 4);
 
-		constexpr float drawSize = cellSize * 2.0f;
+        constexpr float drawSize = cellSize * 2.0f;
         SDL_FRect destination{
             enemy.bounds.x - static_cast<float>(cameraX) + (enemy.bounds.w - drawSize) / 2.0f,
             enemy.bounds.y + (enemy.bounds.h - drawSize) / 2.0f,
@@ -138,18 +179,18 @@ namespace
     }
 
 
-	void drawGoblin(SDL_Renderer* renderer, const Enemy& enemy,
-		SDL_Texture* goblinTexture, double cameraX)
-	{
-		constexpr float cellSize = 64.0f;
-		int row = 2;
-		if (enemy.velocityX > 0.0f)
-		{
-			row = 3;
-		}
+    void drawGoblin(SDL_Renderer* renderer, const Enemy& enemy,
+        SDL_Texture* goblinTexture, double cameraX)
+    {
+        constexpr float cellSize = 64.0f;
+        int row = 2;
+        if (enemy.velocityX > 0.0f)
+        {
+            row = 3;
+        }
 
-		int col = static_cast<int>((SDL_GetTicks() / 120) % 6);
-		constexpr float drawSize = cellSize * 2.0f;
+        int col = static_cast<int>((SDL_GetTicks() / 120) % 6);
+        constexpr float drawSize = cellSize * 2.0f;
 
         SDL_FRect destination{
             enemy.bounds.x - static_cast<float>(cameraX) + (enemy.bounds.w - drawSize) / 2.0f,
@@ -158,9 +199,9 @@ namespace
             drawSize
         };
 
-		drawSprite(renderer, goblinTexture, cellSize,
-			col, row, destination);
-	}
+        drawSprite(renderer, goblinTexture, cellSize,
+            col, row, destination);
+    }
 
     // Affichage et animation du dragon
     void drawBoss(
@@ -276,10 +317,10 @@ namespace
             drawBat(renderer, enemy, enemyTextures.bat, cameraX);
         }
 
-		else if (enemy.species == EnemySpecies::Goblin)
-		{
-			drawGoblin(renderer, enemy, enemyTextures.goblin, cameraX);
-		}
+        else if (enemy.species == EnemySpecies::Goblin)
+        {
+            drawGoblin(renderer, enemy, enemyTextures.goblin, cameraX);
+        }
     }
 }
 
@@ -289,6 +330,7 @@ bool loadSlimeTextures(SDL_Renderer* renderer, SlimeTextures& textures)
     textures.idle = loadTexture(renderer, "assets/sprites/Idle.png");
     textures.walk = loadTexture(renderer, "assets/sprites/walk.png");
     textures.jump = loadTexture(renderer, "assets/sprites/Jump.png");
+    textures.waterball = loadTexture(renderer, "assets/sprites/waterball.png");
 
     return textures.idle && textures.walk && textures.jump;
 }
@@ -303,21 +345,22 @@ bool loadGroundTexture(SDL_Renderer* renderer, Ground& ground)
 
 SDL_Texture* loadPlatformTexture(SDL_Renderer* renderer)
 {
-	SDL_Texture* platformTexture = loadTexture(renderer, "assets/sprites/platform.png");
-	return platformTexture;
+    SDL_Texture* platformTexture = loadTexture(renderer, "assets/sprites/platform.png");
+    return platformTexture;
 }
 
 SDL_Texture* loadDoorTexture(SDL_Renderer* renderer)
 {
-	SDL_Texture* doorTexture = loadTexture(renderer, "assets/sprites/door.png");
-	return doorTexture;
+    SDL_Texture* doorTexture = loadTexture(renderer, "assets/sprites/door.png");
+    return doorTexture;
 }
 
 // Chargement des textures des ennemis
 bool loadEnemyTextures(SDL_Renderer* renderer, EnemyTextures& textures)
 {
     textures.bat = loadTexture(renderer, "assets/sprites/bat.png");
-	textures.goblin = loadTexture(renderer, "assets/sprites/goblin.png");
+    textures.goblin = loadTexture(renderer, "assets/sprites/goblin.png");
+    textures.fireball = loadTexture(renderer, "assets/sprites/fireball.png");
 
     return textures.bat != nullptr && textures.goblin != nullptr;
 }
@@ -512,10 +555,10 @@ void drawScene(
     const Ground& ground,
     const std::vector<Platform>& platforms,
     const std::vector<Gap>& gaps,
-	SDL_Texture* platformTexture,
+    SDL_Texture* platformTexture,
     SDL_Texture* dungeonTexture,
     SDL_FRect doorBounds,
-	SDL_Texture* doorTexture,
+    SDL_Texture* doorTexture,
     const Player& player,
     const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
@@ -614,7 +657,7 @@ void drawScene(
                     }
                 }
 
-                
+
 
 
                 // Dessiner la partie restante de la tuile
@@ -666,10 +709,10 @@ void drawScene(
     for (const Platform& platform : platforms)
     {
         SDL_FRect screenBounds = platform.bounds;
-        
+
         screenBounds.x -= static_cast<float>(cameraX);
-		screenBounds.y -= 5.0f; // Ajustement pour éviter un petit espace
-		screenBounds.h += 5.0f; // Ajustement pour éviter un petit espace
+        screenBounds.y -= 5.0f; // Ajustement pour éviter un petit espace
+        screenBounds.h += 5.0f; // Ajustement pour éviter un petit espace
 
         SDL_RenderTexture(renderer, platformTexture, nullptr, &screenBounds);
     }
@@ -702,11 +745,7 @@ void drawScene(
 
     for (const Projectile& projectile : projectiles)
     {
-        SDL_FRect projScreen = projectile.bounds;
-
-        projScreen.x -= static_cast<float>(cameraX);
-
-        SDL_RenderFillRect(renderer, &projScreen);
+        drawProjectile(renderer, projectile, textures.waterball, cameraX, true);
     }
 
     // Affichage des projectiles ennemis
@@ -714,11 +753,7 @@ void drawScene(
 
     for (const Projectile& shot : enemyProjectiles)
     {
-        SDL_FRect shotScreen = shot.bounds;
-
-        shotScreen.x -= static_cast<float>(cameraX);
-
-        SDL_RenderFillRect(renderer, &shotScreen);
+        drawProjectile(renderer, shot, enemyTextures.fireball, cameraX, false);
     }
 
     // Affichage du joueur
@@ -855,37 +890,37 @@ void drawControls(SDL_Renderer* renderer)
 
 void drawPausedMenu(SDL_Renderer* renderer, int menuIndex)
 {
-	// Couleur de fond du menu
-	SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
-	SDL_RenderClear(renderer);
-	// Affichage du titre du menu
-	SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
-	SDL_SetRenderScale(renderer, 4.0f, 4.0f);
-	SDL_RenderDebugText(renderer, 64.0f, 30.0f,
-		"PAUSE");
-	SDL_SetRenderScale(renderer, 1.0f, 1.0f);
-	// Affichage des options du menu
-	const char* options[3] = {
-		"Reprendre",
-		"Commandes",
-		"Quitter la partie"
-	};
-	SDL_SetRenderScale(renderer, 3.0f, 3.0f);
-	for (int i = 0; i < 3; ++i)
-	{
-		if (i == menuIndex)
-		{
-			SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
-		}
-		else
-		{
-			SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-		}
-		SDL_RenderDebugText(renderer, 100.0f,
-			85.0f + i * 20.0f, options[i]);
-	}
-	// Rétablissement de l'échelle normale
-	SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    // Couleur de fond du menu
+    SDL_SetRenderDrawColor(renderer, 20, 30, 48, 255);
+    SDL_RenderClear(renderer);
+    // Affichage du titre du menu
+    SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
+    SDL_SetRenderScale(renderer, 4.0f, 4.0f);
+    SDL_RenderDebugText(renderer, 64.0f, 30.0f,
+        "PAUSE");
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
+    // Affichage des options du menu
+    const char* options[3] = {
+        "Reprendre",
+        "Commandes",
+        "Quitter la partie"
+    };
+    SDL_SetRenderScale(renderer, 3.0f, 3.0f);
+    for (int i = 0; i < 3; ++i)
+    {
+        if (i == menuIndex)
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+        }
+        else
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        }
+        SDL_RenderDebugText(renderer, 100.0f,
+            85.0f + i * 20.0f, options[i]);
+    }
+    // Rétablissement de l'échelle normale
+    SDL_SetRenderScale(renderer, 1.0f, 1.0f);
     SDL_SetRenderScale(renderer, 2.0f, 2.0f);
     SDL_SetRenderDrawColor(renderer, 80, 210, 255, 255);
     SDL_RenderDebugText(renderer, 96, 258, "R : Recharger le niveau");

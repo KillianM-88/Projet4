@@ -17,12 +17,14 @@ struct SlimeTextures
     SDL_Texture* idle = nullptr;
     SDL_Texture* walk = nullptr;
     SDL_Texture* jump = nullptr;
+    SDL_Texture* waterball = nullptr;
 };
 
 struct EnemyTextures
 {
-	SDL_Texture* bat = nullptr;
-	SDL_Texture* goblin = nullptr;
+    SDL_Texture* bat = nullptr;
+    SDL_Texture* goblin = nullptr;
+    SDL_Texture* fireball = nullptr;
 };
 
 struct BossTextures
@@ -33,8 +35,8 @@ struct BossTextures
 
 struct Ground
 {
-	SDL_FRect bounds{};
-	SDL_Texture* texture = nullptr;
+    SDL_FRect bounds{};
+    SDL_Texture* texture = nullptr;
     float height = 48.0f;
 };
 
@@ -74,12 +76,12 @@ void drawScene(
     const Ground& ground,
     const std::vector<Platform>& platforms,
     const std::vector<Gap>& gaps,
-	SDL_Texture* platformTexture,
+    SDL_Texture* platformTexture,
     SDL_Texture* dungeonTexture,
     SDL_FRect doorBounds,
-	SDL_Texture* doorTexture,
+    SDL_Texture* doorTexture,
     const Player& player,
-	const std::vector<Enemy>& enemies,
+    const std::vector<Enemy>& enemies,
     const std::vector<Projectile>& projectiles,
     const std::vector<Projectile>& enemyProjectiles,
     float direction,
@@ -97,7 +99,7 @@ void drawScene(
 void drawGameOver(
     SDL_Renderer* renderer,
     int menuIndex,
-	const Player& player
+    const Player& player
 );
 
 void drawVictory(
