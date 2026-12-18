@@ -1,6 +1,6 @@
 #include "Audio.h"
 
-bool loadSound(Sound& sound, const char* path)
+bool loadSound(Sound& sound, const char* path, float gain)
 {
 
 	if (!SDL_LoadWAV(path, &sound.spec, &sound.buffer, &sound.length))
@@ -18,6 +18,7 @@ bool loadSound(Sound& sound, const char* path)
 		return false;
 	}
 
+	SDL_SetAudioStreamGain(sound.stream, gain);
 	SDL_ResumeAudioStreamDevice(sound.stream);
 	return true;
 }
@@ -63,20 +64,24 @@ void freeSound(Sound& sound)
 
 bool loadGameAudio(GameAudio& audio)
 {
-    if (SDL_GetPathInfo("assets/audio/jump.wav", nullptr))
-    {
-        loadSound(audio.jumpSound, "assets/audio/jump.wav");
-    }
-    if (SDL_GetPathInfo("assets/audio/damage.wav", nullptr))
-    {
-        loadSound(audio.damageSound, "assets/audio/damage.wav");
-    }
-    if (SDL_GetPathInfo("assets/audio/music.wav", nullptr))
-    {
-        loadSound(audio.Music, "assets/audio/Music.wav");
-    }
+	if (SDL_GetPathInfo("assets/audio/jump.wav", nullptr))
+	{
+		loadSound(audio.jumpSound, "assets/audio/jump.wav");
+	}
+	if (SDL_GetPathInfo("assets/audio/damage.wav", nullptr))
+	{
+		loadSound(audio.damageSound, "assets/audio/damage.wav");
+	}
+	if (SDL_GetPathInfo("assets/audio/Music.wav", nullptr))
+	{
+		loadSound(audio.Music, "assets/audio/Music.wav", 0.2f);
+	}
 
-    return loadSound(audio.attackSound, "assets/audio/shoot.wav");
+	loadSound(audio.goblinSpawn, "assets/audio/gobelin.wav", 2.25f);
+	loadSound(audio.dragonShot, "assets/audio/tir_dragon.wav", 2.0f);
+	loadSound(audio.dragonVolley, "assets/audio/tir_dragon_phase2.wav", 0.8f);
+
+	return loadSound(audio.attackSound, "assets/audio/shoot.wav");
 }
 
 void freeGameAudio(GameAudio& audio)
@@ -85,4 +90,7 @@ void freeGameAudio(GameAudio& audio)
 	freeSound(audio.jumpSound);
 	freeSound(audio.damageSound);
 	freeSound(audio.Music);
+	freeSound(audio.goblinSpawn);
+	freeSound(audio.dragonShot);
+	freeSound(audio.dragonVolley);
 }

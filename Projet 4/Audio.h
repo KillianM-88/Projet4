@@ -14,10 +14,12 @@ struct GameAudio
 	Sound jumpSound;
 	Sound damageSound;
 	Sound Music;
+	Sound goblinSpawn;
+	Sound dragonShot;
+	Sound dragonVolley;
 
 	/*
-	* 	
-	
+	*
 	Sound deathSound;
 	Sound bossDeathSound;
 	Sound bossAttackSound;
@@ -25,7 +27,7 @@ struct GameAudio
 	Sound backgroundMusic;*/
 };
 
-bool loadSound(Sound& sound, const char* path);
+bool loadSound(Sound& sound, const char* path, float gain = 1.0f);
 void playSound(const Sound& sound);
 void updateMusic(const Sound& music);
 void freeSound(Sound& sound);

@@ -20,7 +20,7 @@ namespace
 {
     constexpr int width = 800;
     constexpr int height = 600;
-   
+
     // Gestion des entrées clavier
     bool readInput(float& direction, bool& jumpPressed,
         bool& jumpHeld, bool& shootPressed,
@@ -36,8 +36,8 @@ namespace
                 return false;
             }
 
-			if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
-			{
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
+            {
                 if (event.key.scancode == SDL_SCANCODE_F3 && gameState == GameState::PLAYING)
                 {
                     debugMode = !debugMode;
@@ -52,25 +52,25 @@ namespace
 
                 if (event.key.scancode == SDL_SCANCODE_ESCAPE)
                 {
-					if (gameState == GameState::MAINMENU)
-					{
-						return false;
-					}
+                    if (gameState == GameState::MAINMENU)
+                    {
+                        return false;
+                    }
                     else if (gameState == GameState::CONTROLS)
                     {
-						gameState = previousState;
+                        gameState = previousState;
                     }
-					else if (gameState == GameState::PLAYING)
-					{
-						gameState = GameState::PAUSED;
-						menuIndex = 0;
-					}
-					else if (gameState == GameState::PAUSED)
-					{
-						gameState = GameState::PLAYING;
-					}
+                    else if (gameState == GameState::PLAYING)
+                    {
+                        gameState = GameState::PAUSED;
+                        menuIndex = 0;
+                    }
+                    else if (gameState == GameState::PAUSED)
+                    {
+                        gameState = GameState::PLAYING;
+                    }
                 }
-			}
+            }
 
             if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
             {
@@ -78,24 +78,24 @@ namespace
                 {
                     if (event.key.scancode == SDL_SCANCODE_DOWN)
                     {
-						++menuIndex;
+                        ++menuIndex;
 
-						if (menuIndex > 2)
-						{
-							menuIndex = 0;
-						}
+                        if (menuIndex > 2)
+                        {
+                            menuIndex = 0;
+                        }
                     }
 
-					if (event.key.scancode == SDL_SCANCODE_UP)
-					{
-						--menuIndex;
+                    if (event.key.scancode == SDL_SCANCODE_UP)
+                    {
+                        --menuIndex;
 
-						if (menuIndex < 0)
-						{
-							menuIndex = 2;
-						}
-					}
-                    
+                        if (menuIndex < 0)
+                        {
+                            menuIndex = 2;
+                        }
+                    }
+
                     if (event.key.scancode == SDL_SCANCODE_RETURN)
                     {
                         if (menuIndex == 0)
@@ -105,12 +105,12 @@ namespace
                         }
                         else if (menuIndex == 1)
                         {
-							previousState = gameState;
-							gameState = GameState::CONTROLS;
+                            previousState = gameState;
+                            gameState = GameState::CONTROLS;
                         }
                         else if (menuIndex == 2)
                         {
-							return false;
+                            return false;
                         }
                     }
 
@@ -145,20 +145,20 @@ namespace
                         }
                         else if (menuIndex == 1)
                         {
-							previousState = gameState;
-							gameState = GameState::CONTROLS;
-						}
-						
+                            previousState = gameState;
+                            gameState = GameState::CONTROLS;
+                        }
+
                         else if (menuIndex == 2)
                         {
                             gameState = GameState::MAINMENU;
-							menuIndex = 0;
+                            menuIndex = 0;
                         }
                     }
                 }
 
                 else if (gameState == GameState::GAME_OVER ||
-                         gameState == GameState::VICTORY)
+                    gameState == GameState::VICTORY)
                 {
                     if (event.key.scancode == SDL_SCANCODE_DOWN)
                     {
@@ -308,7 +308,7 @@ namespace
             return;
         }
 
-        const float currentFeetY = 
+        const float currentFeetY =
             player.bounds.y + player.bounds.h;
 
         float landingY = groundY;
@@ -351,22 +351,22 @@ namespace
         std::size_t& nextSpawnIndex,
         const Ground& ground)
     {
-		enemies.clear();
-		projectiles.clear();
-		enemyProjectiles.clear();
+        enemies.clear();
+        projectiles.clear();
+        enemyProjectiles.clear();
 
         nextSpawnIndex = 0;
-        
-		player = Player{};
 
-		player.bounds = {
-			0.0f,
-			ground.bounds.y - 32.0f,
-			40.0f,
-			32.0f
-		};
+        player = Player{};
 
-		player.isGrounded = true;
+        player.bounds = {
+            0.0f,
+            ground.bounds.y - 32.0f,
+            40.0f,
+            32.0f
+        };
+
+        player.isGrounded = true;
     }
     // Boucle principale du jeu
     void play(
@@ -420,7 +420,7 @@ namespace
         }
 
         // Numéro du niveau actuel
-        constexpr int startingLevel = 1; 
+        constexpr int startingLevel = 1;
         int currentLevel = startingLevel;
         std::string levelTitle;
         std::string levelEndWhen;
@@ -492,10 +492,10 @@ namespace
 
         Uint64 previousTicks = SDL_GetTicksNS();
 
-		GameState gameState = GameState::MAINMENU;
-		GameState previousState = GameState::MAINMENU;
-		int menuIndex = 0;
-        
+        GameState gameState = GameState::MAINMENU;
+        GameState previousState = GameState::MAINMENU;
+        int menuIndex = 0;
+
 
         // Dernière position sûre du joueur
         float lastSafeX = player.bounds.x;
@@ -521,7 +521,7 @@ namespace
             bool jumpPressed = false;
             bool jumpHeld = false;
             bool shootPressed = false;
-			bool resetRequested = false;
+            bool resetRequested = false;
             bool reloadRequested = false;
 
             if (!readInput(direction, jumpPressed, jumpHeld,
@@ -591,18 +591,31 @@ namespace
 
             previousTicks = currentTicks;
 
+            if (audio.Music.stream)
+            {
+                const bool paused = SDL_AudioStreamDevicePaused(audio.Music.stream);
+                if (gameState == GameState::PLAYING && paused)
+                {
+                    SDL_ResumeAudioStreamDevice(audio.Music.stream);
+                }
+                else if (gameState != GameState::PLAYING && !paused)
+                {
+                    SDL_PauseAudioStreamDevice(audio.Music.stream);
+                }
+            }
+
             switch (gameState)
             {
             case GameState::MAINMENU:
             {
-				drawMainMenu(renderer, menuIndex, currentLevel, loadError);
+                drawMainMenu(renderer, menuIndex, currentLevel, loadError);
                 break;
-                
+
             }
 
             case GameState::CONTROLS:
             {
-				drawControls(renderer);
+                drawControls(renderer);
                 break;
             }
 
@@ -655,7 +668,7 @@ namespace
                         128.0f
                     };
 
-                    boss.isAlive = true; 
+                    boss.isAlive = true;
 
                     SDL_Log("Boss arena entered!");
                 }
@@ -1055,12 +1068,26 @@ namespace
                 // Mise à jour du boss
                 if (arenaLocked && boss.isAlive)
                 {
+                    const std::size_t shotsBefore = enemyProjectiles.size();
+
                     updateBoss(
                         boss,
                         deltaTime,
                         player.bounds,
                         enemyProjectiles
                     );
+
+                    if (enemyProjectiles.size() > shotsBefore)
+                    {
+                        if (boss.phase == BossPhase::PhaseOne)
+                        {
+                            playSound(audio.dragonShot);
+                        }
+                        else
+                        {
+                            playSound(audio.dragonVolley);
+                        }
+                    }
                 }
 
                 // Mise à jour des projectiles ennemis
@@ -1446,6 +1473,22 @@ namespace
                     break;
                 }
 
+                const SDL_FRect view{
+                    static_cast<float>(cameraX), 0.0f,
+                    static_cast<float>(width), static_cast<float>(height)
+                };
+
+                for (Enemy& enemy : enemies)
+                {
+                    if (enemy.isAlive && enemy.species == EnemySpecies::Goblin &&
+                        !enemy.spawnSoundPlayed &&
+                        SDL_HasRectIntersectionFloat(&view, &enemy.bounds))
+                    {
+                        playSound(audio.goblinSpawn);
+                        enemy.spawnSoundPlayed = true;
+                    }
+                }
+
                 // Affichage de toute la scène
                 const Uint64 renderStart = debugMode ? SDL_GetTicksNS() : 0;
                 drawScene(
@@ -1537,27 +1580,27 @@ namespace
                 break;
             }
 
-        case GameState::PAUSED:
-        {
-			drawPausedMenu(renderer, menuIndex);
-            break;
-        }
+            case GameState::PAUSED:
+            {
+                drawPausedMenu(renderer, menuIndex);
+                break;
+            }
 
-        case GameState::GAME_OVER:
-        {
-            drawGameOver(renderer, menuIndex, player);
-            break;
-        }
+            case GameState::GAME_OVER:
+            {
+                drawGameOver(renderer, menuIndex, player);
+                break;
+            }
 
-        case GameState::VICTORY:
-        {
-            drawVictory(renderer, menuIndex, player);
-            break;
-        }
-    }
+            case GameState::VICTORY:
+            {
+                drawVictory(renderer, menuIndex, player);
+                break;
+            }
+            }
 
-    SDL_Delay(16);
-}
+            SDL_Delay(16);
+        }
     }
 }
 

@@ -29,15 +29,16 @@ struct Enemy
     float flightTime = 0.0f;
     int health = 3;
     bool isAlive = true;
+    bool spawnSoundPlayed = false;
 
     EnemyType type = EnemyType::Straight;
     EnemySpecies species = EnemySpecies::Bat;
 
     float shotCooldown = 1.0f;
 
-	bool patrolsPlatform = false;
-	float patrolLeft = 0.0f;
-	float patrolRight = 0.0f;	
+    bool patrolsPlatform = false;
+    float patrolLeft = 0.0f;
+    float patrolRight = 0.0f;
 
 };
 
